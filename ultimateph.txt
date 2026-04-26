@@ -1,7 +1,7 @@
 "ultimateph"
 {
 	"base"		"base"
-	"title"		"Prop Hunters - Ultimate Edition"
+	"title"		"Prop Hunt RUSH"
 	"maps"		"^ph_"
 	"menusystem"	"1"
 	"workshopid"	"3028430983"

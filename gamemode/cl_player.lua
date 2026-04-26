@@ -9,7 +9,7 @@ hook.Add("HUDPaint", "StareCountdown", function()
     local stareTime = ply:GetNWFloat("stareTime", 0)
     if stareTime <= 0 then return end
 
-    local remaining = string.format("%.1f", 2.5 - stareTime)
+    local remaining = string.format("%.1f", 1.5 - stareTime)
     local x = ScrW() / 2
     local y = ScrH() / 2 + 30
 
