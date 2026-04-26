@@ -709,7 +709,6 @@ hook.Add("Think", "HunterStareDetect", function()
 					end
 				end
 			else
-			if not ply:KeyDown(IN_SPEED) then
 				ply.stareTarget = ent
 				ply.stareTime = 0
 				ply:SetNWFloat("stareTime", 0)
