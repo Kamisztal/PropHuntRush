@@ -684,3 +684,39 @@ function GM:PlayerCanPickupWeapon(ply, wep)
 
 	return true
 end
+-- Stare detection : hunter stares at a prop for 4 seconds to reveal it
+hook.Add("Think", "HunterStareDetect", function()
+	for _, ply in ipairs(player.GetAll()) do
+		if not ply:IsValid() or not ply:Alive() then continue end
+		if ply:IsDisguised() then continue end -- only hunters
+
+		local tr = ply:GetEyeTrace()
+		local ent = tr.Entity
+
+		if ply:KeyDown(IN_SPEED) and IsValid(ent) and (ent:IsPlayer() or ent:GetClass() == "prop_physics") then
+			ply.stareTarget = ply.stareTarget or ent
+			if ply.stareTarget == ent then
+				ply.stareTime = (ply.stareTime or 0) + FrameTime()
+				ply:SetNWFloat("stareTime", ply.stareTime)
+				if ply.stareTime >= 2.5 then
+					ply.stareTime = 0
+					ply.stareTarget = nil
+					ply:SetNWFloat("stareTime", 0)
+					if ent:IsPlayer() and ent:IsDisguised() then
+						ply:SendLua('notification.AddLegacy("Player spotted: ' .. ent:Nick() .. '", NOTIFY_HINT, 5)')
+					else
+						ply:SendLua('notification.AddLegacy("No player here", NOTIFY_GENERIC, 3)')
+					end
+				end
+			else
+				ply.stareTarget = ent
+				ply.stareTime = 0
+				ply:SetNWFloat("stareTime", 0)
+			end
+		else
+			ply.stareTarget = nil
+			ply.stareTime = 0
+			ply:SetNWFloat("stareTime", 0)
+		end
+	end
+end)
