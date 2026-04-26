@@ -30,6 +30,17 @@ end
 function GM:HUDPaint()
 	self:DrawGameHUD()
 	self:DrawRoundTimer()
+
+	local ply = LocalPlayer()
+	if IsValid(ply) and ply:Alive() and ply:Team() ~= TEAM_PROP then
+		local stareTime = ply:GetNWFloat("stareTime", 0)
+		if stareTime > 0 then
+			local remaining = string.format("%.1f", 2.5 - stareTime)
+			local x = ScrW() / 2
+			local y = ScrH() / 2 + 30
+			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 200, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	end
 end
 
 local helpKeysProps = {

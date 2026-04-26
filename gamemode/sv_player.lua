@@ -702,7 +702,7 @@ hook.Add("Think", "HunterStareDetect", function()
 					ply.stareTime = 0
 					ply.stareTarget = nil
 					ply:SetNWFloat("stareTime", 0)
-					if ent:IsPlayer() and ent:IsDisguised() then
+					if ent:IsPlayer() and ent:Team() == TEAM_PROP then
 						ply:SendLua('notification.AddLegacy("Player spotted: ' .. ent:Nick() .. '", NOTIFY_HINT, 5)')
 					else
 						ply:SendLua('notification.AddLegacy("No player here", NOTIFY_GENERIC, 3)')
