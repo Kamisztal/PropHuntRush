@@ -75,13 +75,37 @@ function GM:BalanceTeams()
 end
 
 function GM:SwapTeams()
-	for _, ply in pairs(player.GetAll()) do
-		if ply:IsHunter() then
-			ply:SetTeam(TEAM_PROP)
-		elseif ply:IsProp() then
-			ply:SetTeam(TEAM_HUNTER)
+	local players = player.GetAll()
+	local shuffled = {}
+
+	-- copy and shuffle
+	for _, ply in pairs(players) do
+		table.insert(shuffled, ply)
+	end
+	for i = #shuffled, 2, -1 do
+		local j = math.random(i)
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+	end
+
+	-- if only 2 players, always swap
+	if #shuffled == 2 then
+		if shuffled[1]:IsHunter() then
+			shuffled[1]:SetTeam(TEAM_PROP)
+			shuffled[2]:SetTeam(TEAM_HUNTER)
+		else
+			shuffled[1]:SetTeam(TEAM_HUNTER)
+			shuffled[2]:SetTeam(TEAM_PROP)
+		end
+	else
+		-- assign teams randomly, roughly half hunters half props
+		for i, ply in ipairs(shuffled) do
+			if i <= math.ceil(#shuffled / 2) then
+				ply:SetTeam(TEAM_HUNTER)
+			else
+				ply:SetTeam(TEAM_PROP)
+			end
 		end
 	end
 
-	GlobalChatMsg(Color(50, 220, 150), "Teams have been swapped")
+	GlobalChatMsg(Color(50, 220, 150), "Teams have been randomly shuffled!")
 end

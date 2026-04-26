@@ -2,7 +2,7 @@ local PlayerMeta = FindMetaTable("Player")
 local tabFile = file.Read(GM.Folder .. "/ultimateph.txt", "GAME") || ""
 local tab = util.KeyValuesToTable(tabFile)
 
-GM.Name 	= tab["title"] || "Prop Hunters - Utlimate Edition"
+GM.Name 	= tab["title"] || "Prop Hunt RUSH"
 GM.Author 	= "DataNext, Zikaeroh, MechanicalMind"
 -- Credits to waddlesworth for the logo and icon
 GM.Email 	= "N/A"
