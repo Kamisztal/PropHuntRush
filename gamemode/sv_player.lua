@@ -698,7 +698,7 @@ hook.Add("Think", "HunterStareDetect", function()
 			if ply.stareTarget == ent then
 				ply.stareTime = (ply.stareTime or 0) + FrameTime()
 				ply:SetNWFloat("stareTime", ply.stareTime)
-				if ply.stareTime >= 1.5 then
+				if ply.stareTime >= 2.5 then
 					ply.stareTime = 0
 					ply.stareTarget = nil
 					ply:SetNWFloat("stareTime", 0)
