@@ -41,6 +41,17 @@ function GM:HUDPaint()
 			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 200, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
+
+	-- Undisguise countdown for props
+	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
+		local crouchTime = ply:GetNWFloat("crouchTime", 0)
+		if crouchTime > 0 then
+			local remaining = string.format("%.1f", 3 - crouchTime)
+			local x = ScrW() / 2
+			local y = ScrH() / 2 + 30
+			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 100, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	end
 end
 
 local helpKeysProps = {

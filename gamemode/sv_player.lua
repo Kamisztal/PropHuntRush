@@ -720,3 +720,25 @@ hook.Add("Think", "HunterStareDetect", function()
 		end
 	end
 end)
+-- Redevenir Humain si la touche sneak est presse
+hook.Add("Think", "CrouchUndisguise", function()
+    for _, ply in ipairs(player.GetAll()) do
+        if not ply:IsValid() or not ply:Alive() then continue end
+        if not ply:IsDisguised() then continue end -- juste les props
+
+        if ply:KeyDown(IN_DUCK) then
+            ply.crouchTime = (ply.crouchTime or 0) + FrameTime()
+            ply:SetNWFloat("crouchTime", ply.crouchTime)
+            if ply.crouchTime >= 3 then
+                ply.crouchTime = 0
+                ply:SetNWFloat("crouchTime", 0)
+                ply:UnDisguise()
+				ply:SetHMaxHealth(100)
+				ply:SetHealth(100)
+            end
+        else
+            ply.crouchTime = 0
+            ply:SetNWFloat("crouchTime", 0)
+        end
+    end
+end)
