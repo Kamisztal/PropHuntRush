@@ -267,3 +267,31 @@ function GM:PreDrawHUD()
 		end
 	end
 end
+
+hook.Add("PreDrawOpaqueRenderables", "StareOutline", function()
+	local ply = LocalPlayer()
+	if not IsValid(ply) or not ply:Alive() then return end
+	if ply:Team() == TEAM_PROP then return end
+
+	local stareTime = ply:GetNWFloat("stareTime", 0)
+	if stareTime <= 0 then return end
+
+	local tr = ply:GetEyeTraceNoCursor()
+	local ent = tr.Entity
+	if not IsValid(ent) then return end
+
+	ent:SetRenderMode(RENDERMODE_TRANSCOLOR)
+	ent:SetColor(Color(100, 180, 255, 255))
+end)
+
+hook.Add("PostDrawOpaqueRenderables", "StareOutlineReset", function()
+	local ply = LocalPlayer()
+	if not IsValid(ply) then return end
+
+	local tr = ply:GetEyeTraceNoCursor()
+	local ent = tr.Entity
+	if not IsValid(ent) then return end
+
+	ent:SetRenderMode(RENDERMODE_NORMAL)
+	ent:SetColor(Color(255, 255, 255, 255))
+end)
