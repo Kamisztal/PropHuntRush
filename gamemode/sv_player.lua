@@ -742,3 +742,54 @@ hook.Add("Think", "CrouchUndisguise", function()
         end
     end
 end)
+
+-- Fake prop ishallah ca marche 
+hook.Add("Think", "FakePropPlace", function()
+	for _, ply in ipairs(player.GetAll()) do
+		if not ply:IsValid() or not ply:Alive() then continue end
+		if not ply:IsDisguised() then continue end -- only disguised props
+
+		if ply:KeyDown(IN_USE) then
+			ply.useHoldTime = (ply.useHoldTime or 0) + FrameTime()
+			ply:SetNWFloat("useHoldTime", ply.useHoldTime)
+			if ply.useHoldTime >= 2 then
+				ply.useHoldTime = 0
+				ply:SetNWFloat("useHoldTime", 0)
+
+				-- check cooldown
+				if ply.fakePropCooldown and ply.fakePropCooldown > CurTime() then
+					local remaining = math.ceil(ply.fakePropCooldown - CurTime())
+					ply:SendLua('notification.AddLegacy("Fake prop on cooldown: ' .. remaining .. 's", NOTIFY_ERROR, 3)')
+					continue
+				end
+
+				-- spawn fake prop
+				local fake = ents.Create("prop_physics")
+				fake:SetModel(ply:GetNWString("disguiseModel"))
+				fake:SetSkin(ply:GetNWInt("disguiseSkin", 0))
+				fake:SetPos(ply:GetPos() + Vector(0, 0, -ply:OBBMins().z))
+				fake:SetAngles(ply:GetAngles())
+				fake:Spawn()
+				fake:GetPhysicsObject():EnableMotion(false)
+				fake.IsFakeProp = true
+				fake.FakePropOwner = ply
+
+				ply.fakePropCooldown = CurTime() + 40
+				ply:SendLua('notification.AddLegacy("Fake prop placed!", NOTIFY_HINT, 3)')
+			end
+		else
+			ply.useHoldTime = 0
+			ply:SetNWFloat("useHoldTime", 0)
+		end
+	end
+end)
+
+-- if fail
+hook.Add("EntityTakeDamage", "FakePropDetect", function(ent, dmginfo)
+	if not ent.IsFakeProp then return end
+	local attacker = dmginfo:GetAttacker()
+	if IsValid(attacker) and attacker:IsPlayer() and attacker:IsHunter() then
+		attacker:SendLua('notification.AddLegacy("It was a decoy!", NOTIFY_HINT, 3)')
+		ent:Remove()
+	end
+end)

@@ -32,6 +32,8 @@ function GM:HUDPaint()
 	self:DrawRoundTimer()
 
 	local ply = LocalPlayer()
+
+	-- Stare detection countdown for hunters
 	if IsValid(ply) and ply:Alive() and ply:Team() ~= TEAM_PROP then
 		local stareTime = ply:GetNWFloat("stareTime", 0)
 		if stareTime > 0 then
@@ -50,6 +52,17 @@ function GM:HUDPaint()
 			local x = ScrW() / 2
 			local y = ScrH() / 2 + 30
 			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 100, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	end
+
+-- Fake prop placement countdown
+	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
+		local useTime = ply:GetNWFloat("useHoldTime", 0)
+		if useTime > 0 then
+			local remaining = string.format("%.1f", 2 - useTime)
+			local x = ScrW() / 2
+			local y = ScrH() / 2 + 60
+			draw.SimpleText("Fake prop: " .. remaining .. "s", "DermaLarge", x, y, Color(100, 255, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 end
