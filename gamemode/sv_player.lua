@@ -763,11 +763,29 @@ hook.Add("Think", "FakePropPlace", function()
 					continue
 				end
 
-				-- spawn fake prop
+				-- find ground position and spawn fake 60 units in front
+				local ang = ply:EyeAngles()
+				local forward = ang:Forward()
+				forward.z = 0
+				forward:Normalize()
+				local spawnPos = ply:GetPos() + forward * 40
+				local traceDown = util.TraceLine({
+					start = spawnPos + Vector(0, 0, 50),
+					endpos = spawnPos + Vector(0, 0, -200),
+					filter = ply
+				})
+				if traceDown.Hit then
+    				local fakeTemp = ents.Create("prop_physics")
+    				fakeTemp:SetModel(ply:GetNWString("disguiseModel"))
+    				local mins = fakeTemp:OBBMins()
+    				fakeTemp:Remove()
+    				spawnPos = traceDown.HitPos + Vector(0, 0, -mins.z)
+				end
+
 				local fake = ents.Create("prop_physics")
 				fake:SetModel(ply:GetNWString("disguiseModel"))
 				fake:SetSkin(ply:GetNWInt("disguiseSkin", 0))
-				fake:SetPos(ply:GetPos() + Vector(0, 0, -ply:OBBMins().z))
+				fake:SetPos(spawnPos)
 				fake:SetAngles(ply:GetAngles())
 				fake:Spawn()
 				fake:GetPhysicsObject():EnableMotion(false)
@@ -775,7 +793,7 @@ hook.Add("Think", "FakePropPlace", function()
 				fake.FakePropOwner = ply
 
 				ply.fakePropCooldown = CurTime() + 40
-				ply:SendLua('notification.AddLegacy("Fake prop placed!", NOTIFY_HINT, 3)')
+				ply:SendLua('notification.AddLegacy("Fake prop placed :)", NOTIFY_HINT, 3)')
 			end
 		else
 			ply.useHoldTime = 0
