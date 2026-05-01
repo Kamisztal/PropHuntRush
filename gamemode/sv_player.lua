@@ -768,16 +768,18 @@ hook.Add("Think", "FakePropPlace", function()
 				local forward = ang:Forward()
 				forward.z = 0
 				forward:Normalize()
-				local spawnPos = ply:GetPos() + forward * 40
+				local spawnPos = ply:GetPos() + forward * 75
 				local traceDown = util.TraceLine({
 					start = spawnPos + Vector(0, 0, 50),
 					endpos = spawnPos + Vector(0, 0, -200),
 					filter = ply
 				})
 				if traceDown.Hit then
-					spawnPos = traceDown.HitPos + Vector(0, 0, 25)
+    				local disguiseMaxs = ply:GetNWVector("disguiseMaxs")
+					local disguiseMins = ply:GetNWVector("disguiseMins")
+					local halfHeight = (disguiseMaxs.z - disguiseMins.z) / 2
+					spawnPos = traceDown.HitPos + Vector(0, 0, halfHeight)
 				end
-
 				local fake = ents.Create("prop_physics")
 				fake:SetModel(ply:GetNWString("disguiseModel"))
 				fake:SetSkin(ply:GetNWInt("disguiseSkin", 0))
@@ -788,7 +790,7 @@ hook.Add("Think", "FakePropPlace", function()
 				fake.IsFakeProp = true
 				fake.FakePropOwner = ply
 
-				ply.fakePropCooldown = CurTime() + 80
+				ply.fakePropCooldown = CurTime() + 40
 				ply:SendLua('notification.AddLegacy("Fake prop placed :)", NOTIFY_HINT, 3)')
 			end
 		else
