@@ -13,6 +13,9 @@ local function renderDis(self)
 			if model && model != "" then
 				local ent = ply:GetNWEntity("disguiseEntity")
 				if IsValid(ent) then
+					if ply != LocalPlayer() then
+						ply:SetNoDraw(true)
+					end
 					local mins = ply:GetNWVector("disguiseMins")
 					local maxs = ply:GetNWVector("disguiseMaxs")
 					local ang = ply:EyeAngles()
@@ -29,6 +32,11 @@ local function renderDis(self)
 					ent:SetAngles(ang)
 					ent:SetSkin(ply:GetNWInt("disguiseSkin", 1))
 				end
+			end
+		else
+			-- reset NoDraw when not disguised
+			if ply != LocalPlayer() then
+				ply:SetNoDraw(false)
 			end
 		end
 	end

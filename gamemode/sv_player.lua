@@ -763,7 +763,7 @@ hook.Add("Think", "FakePropPlace", function()
 					continue
 				end
 
-				-- find ground position and spawn fake 60 units in front
+				-- find ground position and spawn fake 40 units in front
 				local ang = ply:EyeAngles()
 				local forward = ang:Forward()
 				forward.z = 0
@@ -775,11 +775,7 @@ hook.Add("Think", "FakePropPlace", function()
 					filter = ply
 				})
 				if traceDown.Hit then
-    				local fakeTemp = ents.Create("prop_physics")
-    				fakeTemp:SetModel(ply:GetNWString("disguiseModel"))
-    				local mins = fakeTemp:OBBMins()
-    				fakeTemp:Remove()
-    				spawnPos = traceDown.HitPos + Vector(0, 0, -mins.z)
+					spawnPos = traceDown.HitPos + Vector(0, 0, 25)
 				end
 
 				local fake = ents.Create("prop_physics")
@@ -792,7 +788,7 @@ hook.Add("Think", "FakePropPlace", function()
 				fake.IsFakeProp = true
 				fake.FakePropOwner = ply
 
-				ply.fakePropCooldown = CurTime() + 40
+				ply.fakePropCooldown = CurTime() + 80
 				ply:SendLua('notification.AddLegacy("Fake prop placed :)", NOTIFY_HINT, 3)')
 			end
 		else
