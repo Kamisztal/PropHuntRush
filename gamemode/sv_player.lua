@@ -754,7 +754,7 @@ hook.Add("Think", "FakePropPlace", function()
 		if not ply:IsValid() or not ply:Alive() then continue end
 		if not ply:IsDisguised() then continue end -- only disguised props
 
-		if ply:KeyDown(IN_USE) then
+		if ply:KeyDown(IN_SPEED) then
 			ply.useHoldTime = (ply.useHoldTime or 0) + FrameTime()
 			ply:SetNWFloat("useHoldTime", ply.useHoldTime)
 			if ply.useHoldTime >= 2 then

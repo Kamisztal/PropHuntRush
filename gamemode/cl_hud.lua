@@ -62,7 +62,7 @@ function GM:HUDPaint()
 			local remaining = string.format("%.1f", 2 - useTime)
 			local x = ScrW() / 2
 			local y = ScrH() / 2 + 60
-			draw.SimpleText("Fake prop: " .. remaining .. "s", "DermaLarge", x, y, Color(100, 255, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(100, 255, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 end
