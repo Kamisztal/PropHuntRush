@@ -732,9 +732,14 @@ hook.Add("Think", "CrouchUndisguise", function()
             if ply.crouchTime >= 3 then
                 ply.crouchTime = 0
                 ply:SetNWFloat("crouchTime", 0)
-                ply:UnDisguise()
-				ply:SetHMaxHealth(100)
-				ply:SetHealth(100)
+                local hullxy, hullz = 16, 72
+                if ply:CanFitHull(hullxy, hullxy, hullz) then
+                    ply:UnDisguise()
+                    ply:SetHMaxHealth(100)
+                    ply:SetHealth(100)
+                else
+                    ply:SendLua('notification.AddLegacy("Not enough room to undisguise!", NOTIFY_ERROR, 3)')
+                end
             end
         else
             ply.crouchTime = 0

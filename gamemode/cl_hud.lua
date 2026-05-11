@@ -319,3 +319,33 @@ hook.Add("PostDrawOpaqueRenderables", "StareOutlineReset", function()
 	ent:SetRenderMode(RENDERMODE_NORMAL)
 	ent:SetColor(Color(255, 255, 255, 255))
 end)
+
+hook.Add("HUDPaint", "FakePropIndicator", function()
+	local ply = LocalPlayer()
+	if not IsValid(ply) or not ply:Alive() then return end
+	if not ply:IsDisguised() then return end
+
+	local useTime = ply:GetNWFloat("useHoldTime", 0)
+	if useTime <= 0 then return end
+
+	local ang = ply:EyeAngles()
+	local forward = ang:Forward()
+	forward.z = 0
+	forward:Normalize()
+	local spawnPos = ply:GetPos() + forward * 75
+
+	local traceDown = util.TraceLine({
+		start = spawnPos + Vector(0, 0, 50),
+		endpos = spawnPos + Vector(0, 0, -200),
+		filter = ply
+	})
+
+	if not traceDown.Hit then return end
+
+	local pos = traceDown.HitPos + Vector(0, 0, 2)
+	local screenPos = pos:ToScreen()
+
+	if screenPos.visible then
+		draw.SimpleText("+", "DermaLarge", screenPos.x, screenPos.y, Color(100, 255, 100, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
+end)
