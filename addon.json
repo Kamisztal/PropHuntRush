@@ -1,0 +1,6 @@
+{
+	"title": "Prop Hunt RUSH",
+	"type": "gamemode",
+	"tags": ["fun", "build"],
+	"ignore": [".git/*", ".gitignore", ".gitattributes", "*.md"]
+}

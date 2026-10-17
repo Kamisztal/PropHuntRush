@@ -34,8 +34,6 @@ include("sv_bannedmodels.lua")
 include("sv_version.lua")
 include("sh_init.lua")
 
-resource.AddFile("materials/husklesph/skull.png")
-resource.AddFile("sound/husklesph/hphaaaaa2.mp3")
 
 function GM:Initialize()
 	self.RoundWaitForPlayers = CurTime()
@@ -100,11 +98,22 @@ function GM:EntityTakeDamage(ent, dmginfo)
 	end
 end
 
-function file.ReadDataAndContent(path)
-	local f = file.Read(path, "DATA")
-	if f then return f end
-	f = file.Read(GAMEMODE.Folder .. "/content/data/" .. path, "GAME")
-	return f
+-- Server data (map list, banned models) is stored in data/prophunt_rush/.
+-- The old data/ultimateph/ folder is still read so existing servers keep their settings.
+GM.DataFolder = "prophunt_rush"
+local LEGACY_DATA_FOLDER = "ultimateph"
+
+function GM:ReadDataFile(name)
+	return file.Read(self.DataFolder .. "/" .. name, "DATA")
+		|| file.Read(LEGACY_DATA_FOLDER .. "/" .. name, "DATA")
+end
+
+function GM:WriteDataFile(name, content)
+	if !file.Exists(self.DataFolder, "DATA") then
+		file.CreateDir(self.DataFolder)
+	end
+
+	file.Write(self.DataFolder .. "/" .. name, content)
 end
 
 function GM:CleanupMap()

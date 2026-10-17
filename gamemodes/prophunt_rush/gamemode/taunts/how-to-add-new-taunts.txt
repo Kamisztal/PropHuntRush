@@ -1,6 +1,6 @@
 Create a file in (if the folders don't exist, create them)
 
-	garrysmod/lua/ultimateph/taunts/
+	garrysmod/lua/prophunt_rush/taunts/
 
 called
 
@@ -10,13 +10,13 @@ replacing something with a different name (e.g. the name of your addon, your nam
 
 Place your sound files in
 
-	garrysmod/sound/ultimateph/
+	garrysmod/sound/prophunt_rush/
 
 in something.lua list your taunts in the form
 
 	addTaunt("name", {
-		"ultimateph/sound1.wav",
-		"ultimateph/sound2.wav"
+		"prophunt_rush/sound1.wav",
+		"prophunt_rush/sound2.wav"
 	}, "team", "gender", {"category1", "category2"}, durationOverride, allowedModels)
 
 each addTaunt adds one entry to the list which when clicked will randomly play one of the sound files
@@ -32,8 +32,8 @@ allowedModels is a table of player model names or paths which should have access
 examples
 
 	addTaunt("Farts", {
-		"ultimateph/fart1.mp3",
-		"ultimateph/fart2.mp3"
+		"prophunt_rush/fart1.mp3",
+		"prophunt_rush/fart2.mp3"
 	}, "props", "both", {"farts"}, 5) -- NOTE the 5 specifying the length, this is required for mp3s
 
 	addTaunt("Get the hell out", {

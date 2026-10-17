@@ -19,7 +19,7 @@ local function colMul(color, mul)
 end
 
 local muted = Material("icon32/muted.png", "noclamp")
-local skull = Material("husklesph/skull.png", "noclamp")
+local skull = Material("icon16/cross.png", "noclamp")
 
 local function addPlayerItem(self, mlist, ply, pteam)
 	local but = vgui.Create("DButton")
@@ -226,7 +226,7 @@ local function createScoreboardPanel()
 		local t = GAMEMODE.Name || ""
 		local tw = surface.GetTextSize(t)
 		draw.ShadowText(t, "RobotoHUD-25", 4, 0, Color(199, 49, 29), 0)
-		draw.ShadowText(tostring(GAMEMODE.Version || "error") .. ", By Gribouillage | Based on PropHunters Ultimate Edition by DataNext ", "RobotoHUD-L12", 4 + tw + 24, h  * 0.9, Color(220, 220, 220), 0, 4)
+		draw.ShadowText(tostring(GAMEMODE.Version || "error") .. " by Gribouillage, based on Prop Hunters & Ultimate Edition", "RobotoHUD-L12", 4 + tw + 24, h  * 0.9, Color(220, 220, 220), 0, 4)
 	end
 
 	function menu.Credits:PerformLayout()

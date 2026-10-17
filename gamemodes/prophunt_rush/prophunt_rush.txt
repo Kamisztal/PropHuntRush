@@ -1,4 +1,4 @@
-"ultimateph"
+"prophunt_rush"
 {
 	"base"		"base"
 	"title"		"Prop Hunt RUSH"

@@ -26,11 +26,6 @@ function GM:RemoveBannedModel(model)
 end
 
 function GM:SaveBannedModels()
-	-- ensure the folders are there
-	if !file.Exists("ultimateph/", "DATA") then
-		file.CreateDir("ultimateph")
-	end
-
 	local txt = ""
 	for key, value in pairs(self.BannedModels) do
 		if value then
@@ -38,11 +33,11 @@ function GM:SaveBannedModels()
 		end
 	end
 
-	file.Write("ultimateph/bannedmodels.txt", txt)
+	self:WriteDataFile("bannedmodels.txt", txt)
 end
 
 function GM:LoadBannedModels()
-	local bannedModels = file.Read("ultimateph/bannedmodels.txt", "DATA")
+	local bannedModels = self:ReadDataFile("bannedmodels.txt")
 	if bannedModels then
 		for match in bannedModels:gmatch("[^\r\n]+") do
 			self:AddBannedModel(match)

@@ -151,7 +151,7 @@ function GM:SetupRound()
 		GlobalChatMsg(Color(255, 0, 0), "This is the LAST ROUND!")
 
 		if self.Secrets:GetBool() then
-			BroadcastLua("surface.PlaySound('husklesph/hphaaaaa2.mp3')")
+			BroadcastLua("surface.PlaySound('ambient/alarms/klaxon1.wav')")
 		end
 	end
 
@@ -225,7 +225,7 @@ function GM:EndRound(winningTeam)
 			}
 			hook.Run("PHAward", result, award)
 		else
-			ErrorNoHalt("ULTIMATEPH WARNING: EndRound Player Award gave non Player object: " .. type(result))
+			ErrorNoHalt("PH RUSH WARNING: EndRound Player Award gave non Player object: " .. type(result))
 		end
 	end
 

@@ -1,12 +1,12 @@
 local PlayerMeta = FindMetaTable("Player")
-local tabFile = file.Read(GM.Folder .. "/ultimateph.txt", "GAME") || ""
+local tabFile = file.Read(GM.Folder .. "/prophunt_rush.txt", "GAME") || ""
 local tab = util.KeyValuesToTable(tabFile)
 
-GM.Name 	= tab["Prop Hunt Rush"] || "Prop Hunt RUSH"
-GM.Author 	= "Gribouillage | fork of ultimateph by DataNext"
--- Credits to waddlesworth for the logo and icon
-GM.Email 	= "N/A"
-GM.Website 	= "N/A"
+-- Credits for the gamemodes Prop Hunt RUSH is based on: see README.md
+GM.Name 	= tab["title"] || "Prop Hunt RUSH"
+GM.Author 	= "Gribouillage"
+GM.Email 	= ""
+GM.Website 	= "https://steamcommunity.com/sharedfiles/filedetails/?id=3725319521"
 GM.Version  = tab["version"] || "unknown"
 
 ROUND_WAIT = 1

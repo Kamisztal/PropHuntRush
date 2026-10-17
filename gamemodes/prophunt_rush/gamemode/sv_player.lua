@@ -262,7 +262,7 @@ end
 
 function GM:LoadModels()
 	loadModels((GM || GAMEMODE).Folder:sub(11) .. "/gamemode/models/")
-	loadModels("ultimateph/models/")
+	loadModels("prophunt_rush/models/") -- custom models from servers: lua/prophunt_rush/models/
 end
 
 GM:LoadModels()
@@ -312,11 +312,8 @@ end
 -------------------------------
 -------------------------------
 
--- Most of the following code from this comment block down to the next is from TTT.
--- The code provides the functionality for automatically generating spawnpoints if
--- necessary. Prophunters sort-of-not-really had a system for doing this but it
--- basically just killed players every time or got them stuck in each other so it
--- was not very useful. The TTT code has been tweaked to work better with Prophunters.
+-- The spawnpoint code below (down to the next comment block) is adapted from TTT.
+-- It generates extra spawnpoints when a map doesn't have enough of them.
 
 -- Nice Fisher-Yates implementation, from Wikipedia
 local rand = math.random
@@ -418,7 +415,7 @@ local function pointsAroundSpawn(spwn)
 	if !IsValid(spwn) then return {} end
 
 	local pos = spwn:GetPos()
-	local w, _ = 50, 72 -- Increased from the default 36, 72 as it seems to work better with Prophunters.
+	local w, _ = 50, 72 -- Increased from the TTT default (36, 72), works better for prop hunt.
 
 	-- all rigged positions
 	-- could be done without typing them out, but would take about as much time
@@ -492,7 +489,7 @@ function GM:PlayerSelectSpawn(ply)
 					rigSpwn:SetPos(rig)
 					rigSpwn:Spawn()
 
-					ErrorNoHalt("ULTIMATEPH WARNING: Map has too few spawn points, using a rigged spawn for " .. tostring(ply:Nick()) .. "\n")
+					ErrorNoHalt("PH RUSH WARNING: Map has too few spawn points, using a rigged spawn for " .. tostring(ply:Nick()) .. "\n")
 
 					self.HaveRiggedSpawn = true
 					return rigSpwn
