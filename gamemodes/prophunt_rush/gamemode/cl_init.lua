@@ -37,6 +37,7 @@ end
 
 function GM:PreDrawHalos()
 	self:RenderDisguiseHalo()
+	self:RenderTeammateHalos()
 end
 
 local function lerp(from, to, step)

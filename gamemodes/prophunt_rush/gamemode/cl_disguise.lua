@@ -64,17 +64,6 @@ function GM:RenderDisguiseHalo()
 			halo.Add({target}, col, 2, 2, 2, true, true)
 		end
 
-		local tab = {}
-		for k, ply in pairs(player.GetAll()) do
-			if ply != client && ply:IsProp() && ply:IsDisguised() then
-				local dent = ply:GetNWEntity("disguiseEntity")
-				if IsValid(dent) then
-					table.insert(tab, dent)
-				end
-			end
-		end
-		halo.Add(tab, team.GetColor(TEAM_PROP), 2, 2, 2, true, false)
-
 		if client:GetNWFloat("removeHoldTime", 0) > 0 then
 			local target = client:GetPropEyeTrace().Entity
 			if IsValid(target) then
@@ -82,4 +71,27 @@ function GM:RenderDisguiseHalo()
 			end
 		end
 	end
+end
+
+-- Teammates are outlined with their team color, through walls if ph_see_teammates is on.
+function GM:RenderTeammateHalos()
+	local client = LocalPlayer()
+	if !client:Alive() || (!client:IsProp() && !client:IsHunter()) then return end
+
+	local tab = {}
+	for _, ply in ipairs(player.GetAll()) do
+		if ply == client || !ply:Alive() || ply:Team() != client:Team() then continue end
+
+		-- a disguised prop is drawn through its disguise entity
+		local ent = ply
+		if ply:IsDisguised() then
+			ent = ply:GetNWEntity("disguiseEntity")
+		end
+
+		if IsValid(ent) then
+			table.insert(tab, ent)
+		end
+	end
+
+	halo.Add(tab, team.GetColor(client:Team()), 2, 2, 2, true, GetConVar("ph_see_teammates"):GetBool())
 end
