@@ -1,8 +1,13 @@
 local helpText = [[
-== CONTROLS ==
-LEFT CLICK - Disguises as the prop you are looking at
-C - Locks your prop's rotation when disguised
+== PROPS ==
+LEFT CLICK - Disguise as the prop you are looking at
+C - Lock your prop's rotation when disguised
+HOLD SPRINT (2s, disguised) - Place a fake prop to fool the hunters
+HOLD CROUCH (3s, disguised) - Go back to human form
 F3 - Taunt menu
+
+== HUNTERS ==
+HOLD SPRINT while looking at something (2.5s) - Check if a player is hiding there
 
 
 == OBJECTIVES ==

@@ -82,7 +82,7 @@ function GM:CalcView(ply, pos, angles, fov)
 				reach = GetConVar("ph_props_camdistance_min"):GetInt() 
 			end
 			
-			reach = reach * GetConVar("ph_props_camdistance_mult"):GetInt()
+			reach = reach * GetConVar("ph_props_camdistance_mult"):GetFloat()
 			
 			if reach >= GetConVar("ph_props_camdistance_max"):GetInt() then
 				reach = GetConVar("ph_props_camdistance_max"):GetInt()

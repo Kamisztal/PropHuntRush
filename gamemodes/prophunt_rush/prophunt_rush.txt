@@ -19,7 +19,7 @@
 		{
 			"name"		"ph_nb_hunter"
 			"text"		"Number of hunters"
-			"help"		"Set the number of hunters, works only if auto balance is disable"
+			"help"		"Set the number of hunters, used when auto balance is disabled"
 			"type"		"Numeric"
 			"default"	"2"
 		}
@@ -94,7 +94,7 @@
 			"text"		"Auto taunts enabled"
 			"help"		"Sets if auto taunts are enabled."
 			"type"		"CheckBox"
-			"default"	"0"
+			"default"	"1"
 		}
 		12
 		{
@@ -102,7 +102,7 @@
 			"text"		"Min time without taunting"
 			"help"		"Mininum time to go without taunting (sec)."
 			"type"		"Numeric"
-			"default"	"60"
+			"default"	"40"
 		}
 		13
 		{
@@ -110,12 +110,12 @@
 			"text"		"Max time without taunting"
 			"help"		"Maximum time to go without taunting (sec)."
 			"type"		"Numeric"
-			"default"	"120"
+			"default"	"60"
 		}
 		14
 		{
 			"name"		"ph_hunter_deaf_onhiding"
-			"text"		"Deaf hunter on hinding"
+			"text"		"Deaf hunters while hiding"
 			"help"		"Deaf hunters while hiding duration (black screen)"
 			"type"		"CheckBox"
 			"default"	"1"

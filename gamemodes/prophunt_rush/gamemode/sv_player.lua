@@ -36,7 +36,9 @@ function GM:PlayerDisconnected(ply)
 	local dent = ply:GetNWEntity("disguiseEntity")
 	if IsValid(dent) then dent:Remove() end
 
-	ply:SetTeam(TEAM_HUNTER)
+	-- A leaving player must not count in the round anymore.
+	ply:SetNWBool("RoundInGame", false)
+	ply:SetTeam(TEAM_SPEC)
 end
 
 util.AddNetworkString("hull_set")
@@ -120,11 +122,13 @@ function PlayerMeta:CalculateSpeed()
 		settings.jumpPower = settings.jumpPower * GAMEMODE.PropsJumpPower:GetFloat()
 	end
 	
-	if not self:IsDisguised() then
-		settings.walkSpeed = 310
-    	settings.runSpeed = 310
+	-- Undisguised players (hunters and props in human form) all move at the same speed.
+	if !self:IsDisguised() then
+		settings.walkSpeed = GAMEMODE.UndisguisedSpeed:GetInt()
+		settings.runSpeed = settings.walkSpeed
 	end
-	hook.Call("PlayerCalculateSpeed", ply, settings)
+
+	hook.Run("PlayerCalculateSpeed", self, settings)
 
 	-- set out new speeds
 	if settings.canRun then
@@ -672,9 +676,14 @@ function GM:PlayerCanHearChatVoice(listener, talker, typ, teamOnly)
 		return true
 	end
 
-	-- if the player is dead or a spectator we can't hear them
+	-- alive players hear dead players and spectators only if ph_voice_heardead is on (voice only)
 	if !talker:Alive() || talker:IsSpectator() then
-		return false
+		return typ == "voice" && self.VoiceHearDead:GetBool()
+	end
+
+	-- voice of the other team (ph_voice_hearotherteam)
+	if typ == "voice" && listener:Team() != talker:Team() then
+		return self.VoiceHearTeam:GetBool()
 	end
 
 	return true
@@ -693,7 +702,15 @@ end
 hook.Add("Think", "HunterStareDetect", function()
 	for _, ply in ipairs(player.GetAll()) do
 		if not ply:IsValid() or not ply:Alive() then continue end
-		if ply:IsDisguised() then continue end -- only hunters
+		-- only hunters, once they are released
+		if !ply:IsHunter() || GAMEMODE:GetGameState() != ROUND_SEEK then
+			if ply.stareTime then
+				ply.stareTime = nil
+				ply.stareTarget = nil
+				ply:SetNWFloat("stareTime", 0)
+			end
+			continue
+		end
 
 		local tr = ply:GetEyeTrace()
 		local ent = tr.Entity
@@ -790,13 +807,19 @@ hook.Add("Think", "FakePropPlace", function()
 					local halfHeight = (disguiseMaxs.z - disguiseMins.z) / 2
 					spawnPos = traceDown.HitPos + Vector(0, 0, halfHeight)
 				end
+				if !util.IsInWorld(spawnPos) then
+					ply:PHNotify("Can't place a fake prop here", NOTIFY_ERROR, 3)
+					continue
+				end
+
 				local fake = ents.Create("prop_physics")
 				fake:SetModel(ply:GetNWString("disguiseModel"))
 				fake:SetSkin(ply:GetNWInt("disguiseSkin", 0))
 				fake:SetPos(spawnPos)
 				fake:SetAngles(ply:GetAngles())
 				fake:Spawn()
-				fake:GetPhysicsObject():EnableMotion(false)
+				local phys = fake:GetPhysicsObject()
+				if IsValid(phys) then phys:EnableMotion(false) end
 				fake.IsFakeProp = true
 				fake.FakePropOwner = ply
 

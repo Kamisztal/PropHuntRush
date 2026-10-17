@@ -206,8 +206,8 @@ function GM:EndRound(winningTeam)
 
 	self.LastRoundResult = winningTeam
 
-	hook.Run("PH".. winningTeam, ply)
-	hook.Run("PHEndRound", ply)
+	hook.Run("PH" .. winningTeam)
+	hook.Run("PHEndRound", winningTeam)
 
 	local awards = {}
 	for awardKey, award in pairs(PlayerAwards) do -- PlayerAwards comes from sv_awards.lua

@@ -61,17 +61,20 @@ function GM:PlayerSetHull(ply, hullx, hully, hullz, duckz)
 	end
 end
 
-function GM:EntityEmitSound( t )
-	if not GetConVar("ph_hunter_deaf_onhiding"):GetBool() or self:GetGameState() ~= ROUND_HIDE then
-		return
-	end
+-- Deaf hunters during the hiding phase (ph_hunter_deaf_onhiding).
+-- The old version returned false on the server, which muted every sound for every player.
+function GM:EntityEmitSound(t)
+	if self:GetGameState() != ROUND_HIDE || !GetConVar("ph_hunter_deaf_onhiding"):GetBool() then return end
 
-	for _, ply in ipairs(player.GetHumans()) do -- ipairs is preferred when working with tables. player.GetHumans() to ignore bots
-		if not ply:IsHunter() then
-			continue -- if the player is not a hunter, ignore them
-		end
-
-		return false
+	if CLIENT then
+		-- hunters hear nothing that is played on their side (footsteps...)
+		local ply = LocalPlayer()
+		if IsValid(ply) && ply:IsHunter() then return false end
+	else
+		-- Sounds played by the server can't be muted for hunters only, so mute the
+		-- ones made by props (disguise sound, taunts) so they don't give positions away.
+		local ent = t.Entity
+		if IsValid(ent) && ent:IsPlayer() && ent:IsProp() then return false end
 	end
 end
 

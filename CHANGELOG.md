@@ -19,9 +19,25 @@
 - Le prop de déguisement disparaît quand un joueur déguisé se déconnecte.
 
 ### Gameplay
-- Rotation équitable des hunters : le nouveau hunter est choisi parmi ceux qui l'ont été le moins souvent.
+- Rotation équitable des hunters : les nouveaux hunters sont ceux qui l'ont été le moins souvent.
   (Ce code existait mais était écrasé par une deuxième fonction `SwapTeams`, il n'avait jamais tourné.)
+- Nombre de hunters : moitié des joueurs si `ph_auto_team_balance 1`, sinon `ph_nb_hunter`
+  (avant, `ph_nb_hunter` pouvait retirer des hunters mais jamais en ajouter).
 - Les spectateurs ne sont plus forcés dans une équipe à chaque round.
+- Hunters sourds pendant la cachette : avant, ça coupait **tous** les sons pour **tout le monde**.
+  Maintenant seuls les hunters sont concernés.
+- Stare detection réservée aux hunters, et seulement une fois relâchés
+  (un prop non déguisé pouvait s'en servir pour trouver les autres props).
+- Leurre : refusé s'il apparaîtrait hors de la map, plus de plantage possible à la création.
+- Nouvelle ConVar `ph_undisguised_speed` (310) : vitesse des hunters et des props non déguisés
+  (c'était codé en dur).
+- `ph_voice_hearotherteam` et `ph_voice_heardead` fonctionnent enfin (valeurs par défaut = comportement d'avant).
+- Award « Most Kills » : désignait le mauvais joueur (faute de frappe).
+- `ph_props_camdistance_mult` accepte les décimales (1.5 était lu comme 1).
+- Un joueur qui se déconnecte ne compte plus dans le round.
+- Valeurs par défaut identiques entre le menu de création de partie et le serveur dédié (auto taunts).
+- L'écran d'aide (F1) explique le leurre, le retour en humain et la stare detection.
+- Kill feed : un message expiré pouvait en faire sauter un autre.
 
 ### Nettoyage
 - Traces de l'ancien fork retirées (noms, liens, messages `ULTIMATEPH`).

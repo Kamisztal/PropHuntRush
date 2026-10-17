@@ -17,7 +17,9 @@ end
 -- New messages are given a "slide in" effect wherein they slide in from off-screen.
 -- Expiring messages are given a fade out effect.
 timer.Create("ph_timer_kill_feed_visuals", VISUALS_UPDATE_INTERVAL, 0, function()
-	for i, event in ipairs(killFeedEvents) do
+	-- backwards, because expired events are removed while looping
+	for i = #killFeedEvents, 1, -1 do
+		local event = killFeedEvents[i]
 		local finalPos = ScrW() - 10 - event.eventWidth
 		-- Handle slide in effect.
 		if event.new then
