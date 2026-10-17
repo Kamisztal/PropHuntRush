@@ -13,14 +13,14 @@ function GM:AddBannedModel(model)
 	if self.BannedModels[model] == true then return end
 
 	self.BannedModels[model] = true
-	menu.AddModel(model)
+	if IsValid(menu) then menu.AddModel(model) end
 end
 
 function GM:RemoveBannedModel(model)
 	if self.BannedModels[model] != true then return end
 
 	self.BannedModels[model] = nil
-	menu.RemoveModel(model)
+	if IsValid(menu) then menu.RemoveModel(model) end
 end
 
 net.Receive("ph_bannedmodels_getall", function(len)
@@ -44,6 +44,7 @@ net.Receive("ph_bannedmodels_remove", function(len)
 end)
 
 concommand.Add("ph_bannedmodels_menu", function(client)
+	if !IsValid(menu) then return end
 	menu:SetVisible(true)
 end)
 

@@ -17,7 +17,6 @@ include("cl_mapvote.lua")
 include("cl_bannedmodels.lua")
 include("cl_aimlaser.lua")
 include("sh_init.lua")
-include("cl_player.lua")
 
 function GM:InitPostEntity()
 	net.Start("clientIPE")
@@ -33,19 +32,6 @@ function GM:PostDrawViewModel(vm, ply, weapon)
 	if weapon.UseHands || !weapon:IsScripted() then
 		local hands = LocalPlayer():GetHands()
 		if IsValid(hands) then hands:DrawModel() end
-	end
-end
-
-function GM:RenderScene(origin, angles, fov)
-	local client = LocalPlayer()
-	if IsValid(client) then
-		local wep = client:GetActiveWeapon()
-		if IsValid(wep) && wep.PostDrawTranslucentRenderables then
-			local errored, retval = pcall(wep.PostDrawTranslucentRenderables, wep)
-			if !errored then
-				print(retval)
-			end
-		end
 	end
 end
 
@@ -98,7 +84,7 @@ function GM:CalcView(ply, pos, angles, fov)
 			local a = 3
 			trace.mins = Vector(math.max(-a, mins.x), math.max(-a, mins.y), math.max(-a, mins.z))
 			trace.maxs = Vector(math.min(a, maxs.x), math.min(a, maxs.y), math.min(a, maxs.z))
-			tr = util.TraceHull(trace)
+			local tr = util.TraceHull(trace)
 			camDis = lerp(camDis, (tr.HitPos - trace.start):Length(), FrameTime() * 300)
 			camHeight = lerp(camHeight, (ply:GetPropEyePos() - ply:GetPos()).z, FrameTime() * 300)
 			local camPos = trace.start * 1
@@ -148,12 +134,6 @@ end)
 
 function GM:RenderScene()
 	self:RenderDisguises()
-end
-
-function GM:EntityRemoved(ent)
-	if IsValid(ent.PropMod) then
-		ent.PropMod:Remove()
-	end
 end
 
 concommand.Add("+menu_context", function()

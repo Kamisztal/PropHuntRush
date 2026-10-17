@@ -67,8 +67,9 @@ function GM:RenderDisguiseHalo()
 		local tab = {}
 		for k, ply in pairs(player.GetAll()) do
 			if ply != client && ply:IsProp() && ply:IsDisguised() then
-				if IsValid(ply.PropMod) then
-					table.insert(tab, ply.PropMod)
+				local dent = ply:GetNWEntity("disguiseEntity")
+				if IsValid(dent) then
+					table.insert(tab, dent)
 				end
 			end
 		end

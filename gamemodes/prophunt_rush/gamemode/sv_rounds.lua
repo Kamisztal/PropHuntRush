@@ -42,10 +42,6 @@ cvars.AddChangeCallback("ph_map_time_limit", function(convar, oldValue, newValue
 	changeMapTimeLimitTimer(tonumber(oldValue), tonumber(newValue))
 end)
 
-function GM:GetGameState()
-	return self.GameState
-end
-
 function GM:GetStateStart()
 	return self.StateStart
 end
@@ -324,4 +320,3 @@ local function ForceEndRound(ply, command, args)
 	end
 end
 concommand.Add("ph_endround", ForceEndRound)
-

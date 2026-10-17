@@ -643,7 +643,7 @@ function GM:PlayerCanSeePlayersChat(text, teamOnly, listener, speaker)
 end
 
 function GM:StartCommand(ply, cmd)
-	if ply:IsBot() then
+	if ply:IsBot() && self.FreezeBots:GetBool() then
 		cmd:SetForwardMove(0)
 		cmd:SetSideMove(0)
 		cmd:SetViewAngles(Angle(0, 0, 0))
@@ -698,7 +698,8 @@ function GM:PlayerCanPickupWeapon(ply, wep)
 
 	return true
 end
--- Stare detection : hunter stares at a prop for 4 seconds to reveal it
+
+-- Stare detection: a hunter holds sprint while looking at something for 2.5s to know if a player hides there
 hook.Add("Think", "HunterStareDetect", function()
 	for _, ply in ipairs(player.GetAll()) do
 		if not ply:IsValid() or not ply:Alive() then continue end
@@ -742,35 +743,37 @@ hook.Add("Think", "HunterStareDetect", function()
 		end
 	end
 end)
--- Redevenir Humain si la touche sneak est presse
-hook.Add("Think", "CrouchUndisguise", function()
-    for _, ply in ipairs(player.GetAll()) do
-        if not ply:IsValid() or not ply:Alive() then continue end
-        if not ply:IsDisguised() then continue end -- juste les props
 
-        if ply:KeyDown(IN_DUCK) then
-            ply.crouchTime = (ply.crouchTime or 0) + FrameTime()
-            ply:SetNWFloat("crouchTime", ply.crouchTime)
-            if ply.crouchTime >= 3 then
-                ply.crouchTime = 0
-                ply:SetNWFloat("crouchTime", 0)
-                local hullxy, hullz = 16, 72
-                if ply:CanFitHull(hullxy, hullxy, hullz) then
-                    ply:UnDisguise()
-                    ply:SetHMaxHealth(100)
-                    ply:SetHealth(100)
-                else
-                    ply:PHNotify("Not enough room to undisguise!", NOTIFY_ERROR, 3)
-                end
-            end
-        else
-            ply.crouchTime = 0
-            ply:SetNWFloat("crouchTime", 0)
-        end
-    end
+-- Back to human form: a disguised prop holds crouch for 3s
+hook.Add("Think", "CrouchUndisguise", function()
+	for _, ply in ipairs(player.GetAll()) do
+		if not ply:IsValid() or not ply:Alive() then continue end
+		if not ply:IsDisguised() then continue end -- disguised props only
+
+		if ply:KeyDown(IN_DUCK) then
+			ply.crouchTime = (ply.crouchTime or 0) + FrameTime()
+			ply:SetNWFloat("crouchTime", ply.crouchTime)
+			if ply.crouchTime >= 3 then
+				ply.crouchTime = 0
+				ply:SetNWFloat("crouchTime", 0)
+				local hullxy, hullz = 16, 72
+				if ply:CanFitHull(hullxy, hullxy, hullz) then
+					ply:UnDisguise()
+					ply:SetHMaxHealth(100)
+					ply:SetHealth(100)
+				else
+					ply:PHNotify("Not enough room to undisguise!", NOTIFY_ERROR, 3)
+				end
+			end
+		else
+			ply.crouchTime = 0
+			ply:SetNWFloat("crouchTime", 0)
+		end
+	end
 end)
 
--- Fake prop ishallah ca marche 
+
+-- Fake prop (decoy): a disguised prop holds sprint for 2s to place a copy of its prop
 hook.Add("Think", "FakePropPlace", function()
 	for _, ply in ipairs(player.GetAll()) do
 		if not ply:IsValid() or not ply:Alive() then continue end
@@ -790,7 +793,7 @@ hook.Add("Think", "FakePropPlace", function()
 					continue
 				end
 
-				-- find ground position and spawn fake 40 units in front
+				-- find the ground 75 units in front of the prop
 				local ang = ply:EyeAngles()
 				local forward = ang:Forward()
 				forward.z = 0
@@ -802,7 +805,7 @@ hook.Add("Think", "FakePropPlace", function()
 					filter = ply
 				})
 				if traceDown.Hit then
-    				local disguiseMaxs = ply:GetNWVector("disguiseMaxs")
+					local disguiseMaxs = ply:GetNWVector("disguiseMaxs")
 					local disguiseMins = ply:GetNWVector("disguiseMins")
 					local halfHeight = (disguiseMaxs.z - disguiseMins.z) / 2
 					spawnPos = traceDown.HitPos + Vector(0, 0, halfHeight)
@@ -833,7 +836,7 @@ hook.Add("Think", "FakePropPlace", function()
 	end
 end)
 
--- if fail
+-- A hunter shooting a decoy destroys it
 hook.Add("EntityTakeDamage", "FakePropDetect", function(ent, dmginfo)
 	if not ent.IsFakeProp then return end
 	local attacker = dmginfo:GetAttacker()

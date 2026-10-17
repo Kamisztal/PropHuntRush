@@ -43,6 +43,11 @@
 - Traces de l'ancien fork retirées (noms, liens, messages `ULTIMATEPH`).
 - Textures et sons manquants remplacés par ceux de GMod (icône de mort du scoreboard, laser de visée, son du dernier round).
 - L'entité de déguisement n'apparaît plus dans le menu de spawn.
+- Les props voient de nouveau leurs coéquipiers déguisés en surbrillance (la fonction ne marchait plus).
+- Nouvelle ConVar `ph_freeze_bots` (1) : les bots restent immobiles, pratique pour tester.
+- Code mort supprimé (`cl_player.lua` vide, `RealismThink`, doublons de `GetGameState` et `RenderScene`...).
+- Commentaires en anglais partout, indentation en tabulations, fins de ligne Windows uniformes.
+- Petits plantages évités : menu des modèles bannis, `ph_votemap` depuis la console serveur.
 
 ## v1.3.2 (bêta, Workshop)
 - Version publiée avant la mise à jour.

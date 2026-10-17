@@ -1,10 +1,6 @@
 GM.GameState = GAMEMODE && GAMEMODE.GameState || ROUND_WAIT
 GM.StateStart = GAMEMODE && GAMEMODE.StateStart || CurTime()
 
-function GM:GetGameState()
-	return self.GameState
-end
-
 function GM:GetStateStart()
 	return self.StateStart
 end
@@ -18,8 +14,7 @@ net.Receive("gamestate", function(len)
 	GAMEMODE.StateStart = net.ReadDouble()
 
 	if GAMEMODE.GameState == ROUND_HIDE then
-		GAMEMODE.UpgradesNotif = {}
-		GAMEMODE.ClearKillFeed()
+		GAMEMODE:ClearKillFeed()
 	end
 
 	if GAMEMODE.GameState != ROUND_SEEK then

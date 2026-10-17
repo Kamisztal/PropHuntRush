@@ -1,5 +1,4 @@
 AddCSLuaFile("shared.lua")
-AddCSLuaFile("cl_player.lua")
 
 local rootFolder = (GM || GAMEMODE).Folder:sub(11) .. "/gamemode/"
 

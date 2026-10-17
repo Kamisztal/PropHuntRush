@@ -227,7 +227,7 @@ concommand.Add("ph_menu_taunt", openTauntMenu)
 net.Receive("open_taunt_menu", openTauntMenu)
 
 net.Receive("ph_set_taunt_menu_phrase", function()
-	value_new = net.ReadString()
+	local value_new = net.ReadString()
 
 	-- Prevent this from being done more than once. GMod is weird.
 	if TauntMenuPhrase == value_new then return end
