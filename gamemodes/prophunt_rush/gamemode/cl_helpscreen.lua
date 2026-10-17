@@ -8,7 +8,7 @@ HOLD RELOAD (2s) on an object - Make it disappear (50s cooldown)
 F3 - Taunt menu
 
 == HUNTERS ==
-HOLD SPRINT while looking at something (2.5s) - Check if a player is hiding there
+HOLD SPRINT - Detector: beeps faster when a prop is close in front of you (through walls)
 C - Ping: the closest prop plays a sound (50s cooldown)
 
 

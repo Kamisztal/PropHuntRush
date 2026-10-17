@@ -33,17 +33,6 @@ function GM:HUDPaint()
 
 	local ply = LocalPlayer()
 
-	-- Stare detection countdown for hunters
-	if IsValid(ply) and ply:Alive() and ply:Team() ~= TEAM_PROP then
-		local stareTime = ply:GetNWFloat("stareTime", 0)
-		if stareTime > 0 then
-			local remaining = string.format("%.1f", 2.5 - stareTime)
-			local x = ScrW() / 2
-			local y = ScrH() / 2 + 30
-			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 200, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		end
-	end
-
 	-- Undisguise countdown for props
 	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
 		local crouchTime = ply:GetNWFloat("crouchTime", 0)
@@ -317,34 +306,6 @@ function GM:PreDrawHUD()
 	end
 end
 
-hook.Add("PreDrawOpaqueRenderables", "StareOutline", function()
-	local ply = LocalPlayer()
-	if not IsValid(ply) or not ply:Alive() then return end
-	if ply:Team() == TEAM_PROP then return end
-
-	local stareTime = ply:GetNWFloat("stareTime", 0)
-	if stareTime <= 0 then return end
-
-	local tr = ply:GetEyeTraceNoCursor()
-	local ent = tr.Entity
-	if not IsValid(ent) then return end
-
-	ent:SetRenderMode(RENDERMODE_TRANSCOLOR)
-	ent:SetColor(Color(100, 180, 255, 255))
-end)
-
-hook.Add("PostDrawOpaqueRenderables", "StareOutlineReset", function()
-	local ply = LocalPlayer()
-	if not IsValid(ply) then return end
-
-	local tr = ply:GetEyeTraceNoCursor()
-	local ent = tr.Entity
-	if not IsValid(ent) then return end
-
-	ent:SetRenderMode(RENDERMODE_NORMAL)
-	ent:SetColor(Color(255, 255, 255, 255))
-end)
-
 hook.Add("HUDPaint", "FakePropIndicator", function()
 	local ply = LocalPlayer()
 	if not IsValid(ply) or not ply:Alive() then return end
@@ -373,4 +334,38 @@ hook.Add("HUDPaint", "FakePropIndicator", function()
 	if screenPos.visible then
 		draw.SimpleText("+", "DermaLarge", screenPos.x, screenPos.y, Color(100, 255, 100, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
+end)
+
+-- Detector beeps, only played for the local hunter: faster and higher when the target is close.
+local nextDetectorBeep = 0
+hook.Add("Think", "PHDetectorBeep", function()
+	local ply = LocalPlayer()
+	if !IsValid(ply) || !ply:Alive() || !ply:IsHunter() || !ply:GetNWBool("detectorActive") then return end
+
+	local dist = ply:GetNWFloat("detectorDist", -1)
+	if dist < 0 || CurTime() < nextDetectorBeep then return end
+
+	local frac = math.Clamp(dist / GetConVar("ph_hunter_detector_range"):GetFloat(), 0, 1)
+	nextDetectorBeep = CurTime() + Lerp(frac, 0.1, 1)
+	ply:EmitSound("buttons/blip1.wav", 60, Lerp(frac, 150, 100))
+end)
+
+-- Detector energy bar, bottom right above the ping indicator.
+hook.Add("HUDPaint", "PHDetectorHUD", function()
+	local ply = LocalPlayer()
+	if !IsValid(ply) || !ply:Alive() || !ply:IsHunter() || GAMEMODE:GetGameState() != ROUND_SEEK then return end
+
+	local energy = ply:GetNWFloat("detectorEnergy", 1)
+	local active = ply:GetNWBool("detectorActive")
+
+	local w, h = 100, 5
+	local x = ScrW() - 20 - w
+	local y = ScrH() - 20 - draw.GetFontHeight("RobotoHUD-10") - 8 - h
+
+	surface.SetDrawColor(0, 0, 0, 150)
+	surface.DrawRect(x, y, w, h)
+	surface.SetDrawColor(active && Color(100, 200, 255) || Color(200, 200, 200))
+	surface.DrawRect(x, y, w * energy, h)
+
+	draw.ShadowText("DETECTOR", "RobotoHUD-10", x - 6, y + h / 2, color_white, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 end)

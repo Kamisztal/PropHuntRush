@@ -6,6 +6,9 @@
 - **Suppression d'objet** : un prop maintient R (recharger) 2 s en visant un objet pour le faire disparaître,
   pour que les joueurs ne connaissent plus la map par cœur. Cooldown de 50 s (`ph_prop_remove_cooldown`),
   objets physiques et dynamiques uniquement, l'objet revient au round suivant.
+- **Détecteur des hunters** (remplace la stare detection, trop lente) : Maj maintenu, ça bipe de plus en plus vite
+  quand un prop ou un leurre est proche devant soi, à travers les murs. Cône de 15°, portée 500
+  (`ph_hunter_detector_range`), 4 s d'énergie, 8 s de recharge.
 - **Ping des hunters** : touche C, le prop vivant le plus proche joue un son aléatoire.
   Cooldown de 50 s par hunter (`ph_hunter_ping_cooldown`), indicateur en bas de l'écran.
 - **Coéquipiers visibles à travers les murs** pour les props (pas les hunters : ça gêne quand on surveille un objet).
@@ -35,8 +38,6 @@
 - Les spectateurs ne sont plus forcés dans une équipe à chaque round.
 - Hunters sourds pendant la cachette : avant, ça coupait **tous** les sons pour **tout le monde**.
   Maintenant seuls les hunters sont concernés.
-- Stare detection réservée aux hunters, et seulement une fois relâchés
-  (un prop non déguisé pouvait s'en servir pour trouver les autres props).
 - Leurre : refusé s'il apparaîtrait hors de la map, plus de plantage possible à la création.
 - Nouvelle ConVar `ph_undisguised_speed` (310) : vitesse des hunters et des props non déguisés
   (c'était codé en dur).

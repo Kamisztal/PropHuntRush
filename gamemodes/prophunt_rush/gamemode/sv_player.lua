@@ -699,50 +699,6 @@ function GM:PlayerCanPickupWeapon(ply, wep)
 	return true
 end
 
--- Stare detection: a hunter holds sprint while looking at something for 2.5s to know if a player hides there
-hook.Add("Think", "HunterStareDetect", function()
-	for _, ply in ipairs(player.GetAll()) do
-		if not ply:IsValid() or not ply:Alive() then continue end
-		-- only hunters, once they are released
-		if !ply:IsHunter() || GAMEMODE:GetGameState() != ROUND_SEEK then
-			if ply.stareTime then
-				ply.stareTime = nil
-				ply.stareTarget = nil
-				ply:SetNWFloat("stareTime", 0)
-			end
-			continue
-		end
-
-		local tr = ply:GetEyeTrace()
-		local ent = tr.Entity
-
-		if ply:KeyDown(IN_SPEED) and IsValid(ent) and (ent:IsPlayer() or ent:GetClass() == "prop_physics") then
-			ply.stareTarget = ply.stareTarget or ent
-			if ply.stareTarget == ent then
-				ply.stareTime = (ply.stareTime or 0) + FrameTime()
-				ply:SetNWFloat("stareTime", ply.stareTime)
-				if ply.stareTime >= 2.5 then
-					ply.stareTime = 0
-					ply.stareTarget = nil
-					ply:SetNWFloat("stareTime", 0)
-					if ent:IsPlayer() and ent:Team() == TEAM_PROP then
-						ply:PHNotify("Player spotted: " .. ent:Nick(), NOTIFY_HINT, 5)
-					else
-						ply:PHNotify("No player here", NOTIFY_GENERIC, 3)
-					end
-				end
-			else
-				ply.stareTarget = ent
-				ply.stareTime = 0
-				ply:SetNWFloat("stareTime", 0)
-			end
-		else
-			ply.stareTarget = nil
-			ply.stareTime = 0
-			ply:SetNWFloat("stareTime", 0)
-		end
-	end
-end)
 
 -- Back to human form: a disguised prop holds crouch for 3s
 hook.Add("Think", "CrouchUndisguise", function()
@@ -956,4 +912,65 @@ concommand.Add("ph_hunter_ping", function(ply)
 	ply:SetNWFloat("pingCooldownEnd", ply.pingCooldown)
 	ply:PHNotify("The closest prop made a noise!", NOTIFY_HINT, 3)
 	closest:PHNotify("A hunter made you ring!", NOTIFY_ERROR, 3)
+end)
+
+-- Hunter detector: while sprint is held, the hunter hears beeps that get faster when a prop
+-- (or a decoy) is close in front of him. Works through walls, limited by an energy bar.
+-- Computed on the server so a modified client can't cheat with it.
+local DETECTOR_CONE = math.cos(math.rad(15)) -- 15 degrees on each side of the crosshair
+local DETECTOR_DRAIN = 1 / 4 -- 4 seconds of use
+local DETECTOR_RECHARGE = 1 / 8 -- 8 seconds to recharge completely
+
+local function detectorTargets()
+	local targets = {}
+	for _, ply in ipairs(player.GetAll()) do
+		if ply:Alive() && ply:IsProp() then
+			table.insert(targets, ply)
+		end
+	end
+
+	for _, ent in ipairs(ents.FindByClass("prop_physics")) do
+		if ent.IsFakeProp then
+			table.insert(targets, ent)
+		end
+	end
+
+	return targets
+end
+
+hook.Add("Think", "HunterDetector", function()
+	local seeking = GAMEMODE:GetGameState() == ROUND_SEEK
+	local range = GAMEMODE.HunterDetectorRange:GetFloat()
+	local targets -- only searched if a hunter is using the detector
+
+	for _, ply in ipairs(player.GetAll()) do
+		if !ply:IsHunter() then continue end
+
+		local energy = ply.detectorEnergy || 1
+		local active = seeking && ply:Alive() && ply:KeyDown(IN_SPEED) && energy > 0
+		local closest = -1
+
+		if active then
+			energy = math.max(0, energy - DETECTOR_DRAIN * FrameTime())
+			targets = targets || detectorTargets()
+
+			local eye, aim = ply:EyePos(), ply:GetAimVector()
+			for _, target in ipairs(targets) do
+				local toTarget = target:WorldSpaceCenter() - eye
+				local dist = toTarget:Length()
+				if dist <= range && (closest < 0 || dist < closest) && aim:Dot(toTarget:GetNormalized()) >= DETECTOR_CONE then
+					closest = dist
+				end
+			end
+		elseif seeking then
+			energy = math.min(1, energy + DETECTOR_RECHARGE * FrameTime())
+		else
+			energy = 1 -- full at the start of each round
+		end
+
+		ply.detectorEnergy = energy
+		ply:SetNWBool("detectorActive", active)
+		ply:SetNWFloat("detectorDist", closest)
+		ply:SetNWFloat("detectorEnergy", energy)
+	end
 end)
