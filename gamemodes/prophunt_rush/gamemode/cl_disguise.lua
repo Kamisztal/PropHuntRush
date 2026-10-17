@@ -73,10 +73,11 @@ function GM:RenderDisguiseHalo()
 	end
 end
 
--- Teammates are outlined with their team color, through walls if ph_see_teammates is on.
+-- Props see their teammates outlined, through walls if ph_see_teammates is on.
+-- (Not for hunters: the outlines get in the way when they watch a spot.)
 function GM:RenderTeammateHalos()
 	local client = LocalPlayer()
-	if !client:Alive() || (!client:IsProp() && !client:IsHunter()) then return end
+	if !client:Alive() || !client:IsProp() then return end
 
 	local tab = {}
 	for _, ply in ipairs(player.GetAll()) do
@@ -93,5 +94,5 @@ function GM:RenderTeammateHalos()
 		end
 	end
 
-	halo.Add(tab, team.GetColor(client:Team()), 2, 2, 2, true, GetConVar("ph_see_teammates"):GetBool())
+	halo.Add(tab, team.GetColor(TEAM_PROP), 2, 2, 2, true, GetConVar("ph_see_teammates"):GetBool())
 end

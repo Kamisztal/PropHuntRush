@@ -35,7 +35,7 @@ GM.AutoTauntPropsOnly = CreateConVar("ph_auto_taunt_props_only", 1, bit.bor(FCVA
 
 GM.PropRemoveCooldown = CreateConVar("ph_prop_remove_cooldown", 50, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Seconds before a prop can remove another object")
 
-GM.SeeTeammates = CreateConVar("ph_see_teammates", 1, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Teammates are outlined through walls")
+GM.SeeTeammates = CreateConVar("ph_see_teammates", 1, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Props see their teammates through walls")
 
 GM.FreezeBots = CreateConVar("ph_freeze_bots", 1, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Bots don't move (useful for testing)")
 

@@ -6,7 +6,7 @@
 - **Suppression d'objet** : un prop maintient R (recharger) 2 s en visant un objet pour le faire disparaître,
   pour que les joueurs ne connaissent plus la map par cœur. Cooldown de 50 s (`ph_prop_remove_cooldown`),
   objets physiques et dynamiques uniquement, l'objet revient au round suivant.
-- **Coéquipiers visibles à travers les murs** (props et hunters), entourés de la couleur de leur équipe.
+- **Coéquipiers visibles à travers les murs** pour les props (pas les hunters : ça gêne quand on surveille un objet).
   Désactivable avec `ph_see_teammates 0` (ils restent alors entourés, mais seulement quand on les voit).
 
 ### Changement important pour les serveurs
