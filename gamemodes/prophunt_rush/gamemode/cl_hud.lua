@@ -76,7 +76,7 @@ function GM:HUDPaint()
 			local key = input.LookupBinding("menu_context")
 			txt, col = "PING READY [" .. (key && key:upper() || "UNBOUND") .. "]", Color(255, 200, 0)
 		end
-		draw.ShadowText(txt, "RobotoHUD-15", ScrW() / 2, ScrH() - 20, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+		draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() - 20, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 	end
 
 	-- Remove object countdown
