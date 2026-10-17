@@ -914,63 +914,67 @@ concommand.Add("ph_hunter_ping", function(ply)
 	closest:PHNotify("A hunter made you ring!", NOTIFY_ERROR, 3)
 end)
 
--- Hunter detector: while sprint is held, the hunter hears beeps that get faster when a prop
--- (or a decoy) is close in front of him. Works through walls, limited by an energy bar.
--- Computed on the server so a modified client can't cheat with it.
-local DETECTOR_CONE = math.cos(math.rad(15)) -- 15 degrees on each side of the crosshair
-local DETECTOR_DRAIN = 1 / 4 -- 4 seconds of use
-local DETECTOR_RECHARGE = 1 / 8 -- 8 seconds to recharge completely
+-- Hunter shockwave: pressing sprint pushes the physics objects in front of the hunter.
+-- Real objects fly around, disguised props (players) and decoys (frozen) don't move:
+-- the hunter has to spot the object that didn't react.
+local SHOCKWAVE_RANGE = 400
+local SHOCKWAVE_CONE = math.cos(math.rad(35)) -- 35 degrees on each side of the crosshair
+local SHOCKWAVE_SPEED = 450
+local SHOCKWAVE_NO_DAMAGE_TIME = 3 -- pushed objects can't hurt anyone for this long
 
-local function detectorTargets()
-	local targets = {}
-	for _, ply in ipairs(player.GetAll()) do
-		if ply:Alive() && ply:IsProp() then
-			table.insert(targets, ply)
-		end
+local pushableClasses = {
+	prop_physics = true,
+	prop_physics_multiplayer = true
+}
+
+hook.Add("KeyPress", "HunterShockwave", function(ply, key)
+	if key != IN_SPEED || !ply:Alive() || !ply:IsHunter() then return end
+	if GAMEMODE:GetGameState() != ROUND_SEEK then return end
+
+	if ply.shockwaveCooldown && ply.shockwaveCooldown > CurTime() then
+		local remaining = math.ceil(ply.shockwaveCooldown - CurTime())
+		ply:PHNotify("Shockwave on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
+		return
 	end
 
-	for _, ent in ipairs(ents.FindByClass("prop_physics")) do
-		if ent.IsFakeProp then
-			table.insert(targets, ent)
-		end
+	local eye, aim = ply:EyePos(), ply:GetAimVector()
+	for _, ent in ipairs(ents.FindInSphere(eye, SHOCKWAVE_RANGE)) do
+		if !pushableClasses[ent:GetClass()] then continue end
+
+		local phys = ent:GetPhysicsObject()
+		if !IsValid(phys) || !phys:IsMotionEnabled() then continue end
+
+		local center = ent:WorldSpaceCenter()
+		local toEnt = center - eye
+		local dist = toEnt:Length()
+		local dir = toEnt:GetNormalized()
+		if aim:Dot(dir) < SHOCKWAVE_CONE then continue end
+
+		-- doesn't go through walls
+		local tr = util.TraceLine({start = eye, endpos = center, mask = MASK_SOLID_BRUSHONLY})
+		if tr.Hit then continue end
+
+		local strength = 1 - 0.6 * dist / SHOCKWAVE_RANGE -- closer objects are pushed harder
+		phys:Wake()
+		phys:AddVelocity((dir + Vector(0, 0, 0.4)) * SHOCKWAVE_SPEED * strength)
+		ent.ShockwaveTime = CurTime()
 	end
 
-	return targets
-end
+	ply:EmitSound("weapons/physcannon/superphys_launch1.wav", 75)
+	util.ScreenShake(eye, 3, 5, 0.4, SHOCKWAVE_RANGE)
 
-hook.Add("Think", "HunterDetector", function()
-	local seeking = GAMEMODE:GetGameState() == ROUND_SEEK
-	local range = GAMEMODE.HunterDetectorRange:GetFloat()
-	local targets -- only searched if a hunter is using the detector
+	ply.shockwaveCooldown = CurTime() + GAMEMODE.HunterShockwaveCooldown:GetInt()
+	ply:SetNWFloat("shockwaveCooldownEnd", ply.shockwaveCooldown)
+end)
 
-	for _, ply in ipairs(player.GetAll()) do
-		if !ply:IsHunter() then continue end
+-- Objects thrown by a shockwave don't hurt players (and don't break)
+hook.Add("EntityTakeDamage", "ShockwaveNoDamage", function(ent, dmginfo)
+	local inflictor = dmginfo:GetInflictor()
+	if IsValid(inflictor) && inflictor.ShockwaveTime && inflictor.ShockwaveTime + SHOCKWAVE_NO_DAMAGE_TIME > CurTime() then
+		return true
+	end
 
-		local energy = ply.detectorEnergy || 1
-		local active = seeking && ply:Alive() && ply:KeyDown(IN_SPEED) && energy > 0
-		local closest = -1
-
-		if active then
-			energy = math.max(0, energy - DETECTOR_DRAIN * FrameTime())
-			targets = targets || detectorTargets()
-
-			local eye, aim = ply:EyePos(), ply:GetAimVector()
-			for _, target in ipairs(targets) do
-				local toTarget = target:WorldSpaceCenter() - eye
-				local dist = toTarget:Length()
-				if dist <= range && (closest < 0 || dist < closest) && aim:Dot(toTarget:GetNormalized()) >= DETECTOR_CONE then
-					closest = dist
-				end
-			end
-		elseif seeking then
-			energy = math.min(1, energy + DETECTOR_RECHARGE * FrameTime())
-		else
-			energy = 1 -- full at the start of each round
-		end
-
-		ply.detectorEnergy = energy
-		ply:SetNWBool("detectorActive", active)
-		ply:SetNWFloat("detectorDist", closest)
-		ply:SetNWFloat("detectorEnergy", energy)
+	if ent.ShockwaveTime && ent.ShockwaveTime + SHOCKWAVE_NO_DAMAGE_TIME > CurTime() && dmginfo:IsDamageType(DMG_CRUSH) then
+		return true
 	end
 end)

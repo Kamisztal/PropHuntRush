@@ -55,17 +55,26 @@ function GM:HUDPaint()
 		end
 	end
 
-	-- Hunter ping cooldown
+	-- Hunter abilities, bottom right: cooldown or ready + key
 	if IsValid(ply) and ply:Alive() and ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
-		local left = ply:GetNWFloat("pingCooldownEnd", 0) - CurTime()
-		local txt, col
-		if left > 0 then
-			txt, col = "PING " .. math.ceil(left) .. "s", Color(180, 180, 180)
-		else
-			local key = input.LookupBinding("menu_context")
-			txt, col = "PING READY [" .. (key && key:upper() || "UNBOUND") .. "]", Color(255, 200, 0)
+		local abilities = {
+			{"PING", "pingCooldownEnd", "menu_context"},
+			{"SHOCKWAVE", "shockwaveCooldownEnd", "speed"}
+		}
+
+		local lineH = draw.GetFontHeight("RobotoHUD-10") + 4
+		for i, ability in ipairs(abilities) do
+			local left = ply:GetNWFloat(ability[2], 0) - CurTime()
+			local txt, col
+			if left > 0 then
+				txt, col = ability[1] .. " " .. math.ceil(left) .. "s", Color(180, 180, 180)
+			else
+				local key = input.LookupBinding(ability[3])
+				txt, col = ability[1] .. " READY [" .. (key && key:upper() || "UNBOUND") .. "]", Color(255, 200, 0)
+			end
+
+			draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() - 20 - (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 		end
-		draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() - 20, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 	end
 
 	-- Remove object countdown
@@ -336,36 +345,3 @@ hook.Add("HUDPaint", "FakePropIndicator", function()
 	end
 end)
 
--- Detector beeps, only played for the local hunter: faster and higher when the target is close.
-local nextDetectorBeep = 0
-hook.Add("Think", "PHDetectorBeep", function()
-	local ply = LocalPlayer()
-	if !IsValid(ply) || !ply:Alive() || !ply:IsHunter() || !ply:GetNWBool("detectorActive") then return end
-
-	local dist = ply:GetNWFloat("detectorDist", -1)
-	if dist < 0 || CurTime() < nextDetectorBeep then return end
-
-	local frac = math.Clamp(dist / GetConVar("ph_hunter_detector_range"):GetFloat(), 0, 1)
-	nextDetectorBeep = CurTime() + Lerp(frac, 0.1, 1)
-	ply:EmitSound("buttons/blip1.wav", 60, Lerp(frac, 150, 100))
-end)
-
--- Detector energy bar, bottom right above the ping indicator.
-hook.Add("HUDPaint", "PHDetectorHUD", function()
-	local ply = LocalPlayer()
-	if !IsValid(ply) || !ply:Alive() || !ply:IsHunter() || GAMEMODE:GetGameState() != ROUND_SEEK then return end
-
-	local energy = ply:GetNWFloat("detectorEnergy", 1)
-	local active = ply:GetNWBool("detectorActive")
-
-	local w, h = 100, 5
-	local x = ScrW() - 20 - w
-	local y = ScrH() - 20 - draw.GetFontHeight("RobotoHUD-10") - 8 - h
-
-	surface.SetDrawColor(0, 0, 0, 150)
-	surface.DrawRect(x, y, w, h)
-	surface.SetDrawColor(active && Color(100, 200, 255) || Color(200, 200, 200))
-	surface.DrawRect(x, y, w * energy, h)
-
-	draw.ShadowText("DETECTOR", "RobotoHUD-10", x - 6, y + h / 2, color_white, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
-end)

@@ -37,7 +37,7 @@ GM.PropRemoveCooldown = CreateConVar("ph_prop_remove_cooldown", 50, bit.bor(FCVA
 
 GM.HunterPingCooldown = CreateConVar("ph_hunter_ping_cooldown", 50, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Seconds between two pings of a hunter")
 
-GM.HunterDetectorRange = CreateConVar("ph_hunter_detector_range", 500, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Range of the hunters' detector")
+GM.HunterShockwaveCooldown = CreateConVar("ph_hunter_shockwave_cooldown", 30, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Seconds between two shockwaves of a hunter")
 
 GM.SeeTeammates = CreateConVar("ph_see_teammates", 1, bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_REPLICATED, FCVAR_SERVER_CAN_EXECUTE), "Props see their teammates through walls")
 
