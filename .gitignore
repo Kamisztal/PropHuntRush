@@ -1,0 +1,6 @@
+# Packaged addon (made with gmad)
+*.gma
+
+# Windows
+desktop.ini
+Thumbs.db

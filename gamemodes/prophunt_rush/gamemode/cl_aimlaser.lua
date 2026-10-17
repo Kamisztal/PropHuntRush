@@ -1,8 +1,8 @@
-local beamMat = Material("ultimateph/aim_laser")
+local beamMat = Material("trails/laser")
 local ray_color = Color(50,170,46)
 local ray_width = 6
 
-local dotMat = Material("ultimateph/aim_dot")
+local dotMat = Material("sprites/light_glow02_add")
 local dot_color = Color(255,255,255)
 
 local hunters_aim = {}

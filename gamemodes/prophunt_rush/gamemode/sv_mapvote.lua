@@ -45,7 +45,7 @@ function GM:ChangeMapTo(map)
 		return
 	end
 
-	print("[ultimateph] Rotate changing map to " .. map)
+	print("[PH RUSH] Rotate changing map to " .. map)
 	GlobalChatMsg("Changing map to ", map)
 	hook.Call("OnChangeMap", GAMEMODE)
 	timer.Simple(5, function()
@@ -63,24 +63,19 @@ local defaultMapList = {
 }
 
 function GM:SaveMapList()
-	-- ensure the folders are there
-	if !file.Exists("ultimateph/", "DATA") then
-		file.CreateDir("ultimateph")
-	end
-
 	local txt = ""
 	for k, map in pairs(self.MapList) do
 		txt = txt .. map .. "\r\n"
 	end
 
-	file.Write("ultimateph/maplist.txt", txt)
+	self:WriteDataFile("maplist.txt", txt)
 end
 
 function GM:LoadMapList()
-	local jason = file.ReadDataAndContent("ultimateph/maplist.txt")
-	if jason then
+	local content = self:ReadDataFile("maplist.txt")
+	if content then
 		local tbl = {}
-		for map in jason:gmatch("[^\r\n]+") do
+		for map in content:gmatch("[^\r\n]+") do
 			table.insert(tbl, map)
 		end
 

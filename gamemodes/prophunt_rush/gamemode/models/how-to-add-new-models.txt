@@ -1,6 +1,6 @@
 Create a file in (if the folders don't exist, create them)
 
-    garrysmod/lua/ultimateph/models/
+    garrysmod/lua/prophunt_rush/models/
 
 called
 

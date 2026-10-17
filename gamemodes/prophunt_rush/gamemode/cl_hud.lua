@@ -74,8 +74,8 @@ local helpKeysProps = {
 }
 
 local function keyName(str)
-	str = input.LookupBinding(str)
-	return str:upper()
+	local key = input.LookupBinding(str)
+	return key && key:upper() || "UNBOUND"
 end
 
 function GM:DrawGameHUD()
@@ -92,7 +92,7 @@ function GM:DrawGameHUD()
 	end
 
 	local tr = ply:GetEyeTraceNoCursor()
-	local shouldDraw = hook.Run("HUDShouldDraw", "PropHuntersPlayerNames")
+	local shouldDraw = hook.Run("HUDShouldDraw", "PHRushPlayerNames")
 	if shouldDraw != false then
 		-- draw names
 		if IsValid(tr.Entity) && tr.Entity:IsPlayer() && tr.HitPos:Distance(tr.StartPos) < 500 then

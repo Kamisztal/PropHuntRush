@@ -151,7 +151,7 @@ function GM:SetupRound()
 		GlobalChatMsg(Color(255, 0, 0), "This is the LAST ROUND!")
 
 		if self.Secrets:GetBool() then
-			BroadcastLua("surface.PlaySound('husklesph/hphaaaaa2.mp3')")
+			BroadcastLua("surface.PlaySound('ambient/alarms/klaxon1.wav')")
 		end
 	end
 
@@ -225,7 +225,7 @@ function GM:EndRound(winningTeam)
 			}
 			hook.Run("PHAward", result, award)
 		else
-			ErrorNoHalt("ULTIMATEPH WARNING: EndRound Player Award gave non Player object: " .. type(result))
+			ErrorNoHalt("PH RUSH WARNING: EndRound Player Award gave non Player object: " .. type(result))
 		end
 	end
 
@@ -324,40 +324,4 @@ local function ForceEndRound(ply, command, args)
 	end
 end
 concommand.Add("ph_endround", ForceEndRound)
-
-function GM:SwapTeams()
-	local players = player.GetAll()
-	local shuffled = {}
-
-	for _, ply in pairs(players) do
-		if IsValid(ply) and not ply:IsSpectator() then
-			table.insert(shuffled, ply)
-		end
-	end
-
-	for i = #shuffled, 2, -1 do
-		local j = math.random(i)
-		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
-	end
-
-	if #shuffled == 2 then
-		if shuffled[1]:IsHunter() then
-			shuffled[1]:SetTeam(TEAM_PROP)
-			shuffled[2]:SetTeam(TEAM_HUNTER)
-		else
-			shuffled[1]:SetTeam(TEAM_HUNTER)
-			shuffled[2]:SetTeam(TEAM_PROP)
-		end
-	else
-		for i, ply in ipairs(shuffled) do
-			if i <= math.ceil(#shuffled / 2) then
-				ply:SetTeam(TEAM_HUNTER)
-			else
-				ply:SetTeam(TEAM_PROP)
-			end
-		end
-	end
-
-	GlobalChatMsg(Color(50, 220, 150), "Teams have been randomly shuffled!")
-end
 

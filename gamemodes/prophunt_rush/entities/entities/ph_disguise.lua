@@ -3,12 +3,12 @@ AddCSLuaFile()
 DEFINE_BASECLASS("base_anim")
 
 ENT.PrintName = "Disguise Ent"
-ENT.Author = "Mechanical Mind"
+ENT.Author = "Prop Hunt RUSH"
 ENT.Information = ""
 ENT.Category = ""
 
 ENT.Editable = true
-ENT.Spawnable = true
+ENT.Spawnable = false
 ENT.AdminOnly = false
 ENT.RenderGroup = RENDERGROUP_BOTH
 

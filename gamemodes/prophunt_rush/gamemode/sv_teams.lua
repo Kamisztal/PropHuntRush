@@ -1,5 +1,8 @@
 concommand.Add("ph_jointeam", function(ply, com, args)
+	if !IsValid(ply) then return end
+
 	local newTeam = tonumber(args[1]) || TEAM_SPEC -- Default to spectators if there's a problem
+	if newTeam != TEAM_SPEC && newTeam != TEAM_HUNTER && newTeam != TEAM_PROP then return end
 	if ply:Team() == newTeam then return end
 
 	-- Always able to join spectator team
@@ -74,38 +77,36 @@ function GM:BalanceTeams()
 	end
 end
 
+-- Fair hunter rotation: the new hunter is picked among the players who have been
+-- hunter the least times (random tiebreaker), everybody else becomes a prop.
 function GM:SwapTeams()
-	local players = player.GetAll()
-	local shuffled = {}
-
-	-- copy and shuffle
-	for _, ply in pairs(players) do
-		table.insert(shuffled, ply)
-	end
-	for i = #shuffled, 2, -1 do
-		local j = math.random(i)
-		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
-	end
-
-	-- if only 2 players, always swap
-	if #shuffled == 2 then
-		if shuffled[1]:IsHunter() then
-			shuffled[1]:SetTeam(TEAM_PROP)
-			shuffled[2]:SetTeam(TEAM_HUNTER)
-		else
-			shuffled[1]:SetTeam(TEAM_HUNTER)
-			shuffled[2]:SetTeam(TEAM_PROP)
-		end
-	else
-		-- assign teams randomly, roughly half hunters half props
-		for i, ply in ipairs(shuffled) do
-			if i <= math.ceil(#shuffled / 2) then
-				ply:SetTeam(TEAM_HUNTER)
-			else
-				ply:SetTeam(TEAM_PROP)
-			end
+	local players = {}
+	for _, ply in ipairs(player.GetAll()) do
+		if IsValid(ply) && !ply:IsSpectator() then
+			ply.HunterCount = ply.HunterCount || 0
+			table.insert(players, ply)
 		end
 	end
 
-	GlobalChatMsg(Color(50, 220, 150), "Teams have been randomly shuffled!")
+	if #players == 0 then return end
+
+	local minCount = math.huge
+	for _, ply in ipairs(players) do
+		minCount = math.min(minCount, ply.HunterCount)
+	end
+
+	local candidates = {}
+	for _, ply in ipairs(players) do
+		if ply.HunterCount == minCount then
+			table.insert(candidates, ply)
+		end
+	end
+
+	local hunter = candidates[math.random(#candidates)]
+	for _, ply in ipairs(players) do
+		ply:SetTeam(ply == hunter && TEAM_HUNTER || TEAM_PROP)
+	end
+	hunter.HunterCount = hunter.HunterCount + 1
+
+	GlobalChatMsg(Color(50, 220, 150), "Teams rotated! ", team.GetColor(TEAM_HUNTER), hunter:Nick(), Color(50, 220, 150), " is now hunting.")
 end

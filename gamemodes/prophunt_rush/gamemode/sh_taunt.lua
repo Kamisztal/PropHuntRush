@@ -165,7 +165,7 @@ end
 
 function GM:LoadTaunts()
 	loadTaunts((GM || GAMEMODE).Folder:sub(11) .. "/gamemode/taunts/")
-	loadTaunts("ultimateph/taunts/")
+	loadTaunts("prophunt_rush/taunts/") -- custom taunts from servers: lua/prophunt_rush/taunts/
 end
 
 GM:LoadTaunts()

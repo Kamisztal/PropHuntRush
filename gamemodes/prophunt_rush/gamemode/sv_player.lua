@@ -32,6 +32,10 @@ net.Receive("clientIPE", function(len, ply)
 end)
 
 function GM:PlayerDisconnected(ply)
+	-- Remove the disguise entity, otherwise it stays on the map as a floating prop.
+	local dent = ply:GetNWEntity("disguiseEntity")
+	if IsValid(dent) then dent:Remove() end
+
 	ply:SetTeam(TEAM_HUNTER)
 end
 
@@ -258,28 +262,32 @@ end
 
 function GM:LoadModels()
 	loadModels((GM || GAMEMODE).Folder:sub(11) .. "/gamemode/models/")
-	loadModels("ultimateph/models/")
+	loadModels("prophunt_rush/models/") -- custom models from servers: lua/prophunt_rush/models/
 end
 
 GM:LoadModels()
 
-function GM:PlayerSetModel(ply)
-	local cl_playermodel = ply:GetInfo("cl_playermodel")
-	local playerModel = table.Random(playerModels)
+local fallbackModel = {model = "kleiner", sex = "male"}
 
-	while !(playerModel.team == ply:Team() || playerModel.team == nil) do
-		playerModel = table.Random(playerModels)
+function GM:PlayerSetModel(ply)
+	-- Only keep the models allowed for this player's team.
+	local candidates = {}
+	for _, m in ipairs(playerModels) do
+		if m.team == nil || m.team == ply:Team() then
+			table.insert(candidates, m)
+		end
 	end
 
-	cl_playermodel = playerModel.model
+	-- Fallback if the models files are empty or misconfigured (used to freeze the server).
+	local playerModel = #candidates > 0 && candidates[math.random(#candidates)] || fallbackModel
 
-	local modelname = player_manager.TranslatePlayerModel(cl_playermodel)
+	local modelname = player_manager.TranslatePlayerModel(playerModel.model)
 	util.PrecacheModel(modelname)
 	ply:SetModel(modelname)
 	ply.ModelSex = playerModel.sex
 
 	net.Start("player_model_sex")
-	net.WriteString(playerModel.sex)
+	net.WriteString(playerModel.sex || "")
 	net.Send(ply)
 end
 
@@ -304,11 +312,8 @@ end
 -------------------------------
 -------------------------------
 
--- Most of the following code from this comment block down to the next is from TTT.
--- The code provides the functionality for automatically generating spawnpoints if
--- necessary. Prophunters sort-of-not-really had a system for doing this but it
--- basically just killed players every time or got them stuck in each other so it
--- was not very useful. The TTT code has been tweaked to work better with Prophunters.
+-- The spawnpoint code below (down to the next comment block) is adapted from TTT.
+-- It generates extra spawnpoints when a map doesn't have enough of them.
 
 -- Nice Fisher-Yates implementation, from Wikipedia
 local rand = math.random
@@ -410,7 +415,7 @@ local function pointsAroundSpawn(spwn)
 	if !IsValid(spwn) then return {} end
 
 	local pos = spwn:GetPos()
-	local w, _ = 50, 72 -- Increased from the default 36, 72 as it seems to work better with Prophunters.
+	local w, _ = 50, 72 -- Increased from the TTT default (36, 72), works better for prop hunt.
 
 	-- all rigged positions
 	-- could be done without typing them out, but would take about as much time
@@ -484,7 +489,7 @@ function GM:PlayerSelectSpawn(ply)
 					rigSpwn:SetPos(rig)
 					rigSpwn:Spawn()
 
-					ErrorNoHalt("ULTIMATEPH WARNING: Map has too few spawn points, using a rigged spawn for " .. tostring(ply:Nick()) .. "\n")
+					ErrorNoHalt("PH RUSH WARNING: Map has too few spawn points, using a rigged spawn for " .. tostring(ply:Nick()) .. "\n")
 
 					self.HaveRiggedSpawn = true
 					return rigSpwn
@@ -703,9 +708,9 @@ hook.Add("Think", "HunterStareDetect", function()
 					ply.stareTarget = nil
 					ply:SetNWFloat("stareTime", 0)
 					if ent:IsPlayer() and ent:Team() == TEAM_PROP then
-						ply:SendLua('notification.AddLegacy("Player spotted: ' .. ent:Nick() .. '", NOTIFY_HINT, 5)')
+						ply:PHNotify("Player spotted: " .. ent:Nick(), NOTIFY_HINT, 5)
 					else
-						ply:SendLua('notification.AddLegacy("No player here", NOTIFY_GENERIC, 3)')
+						ply:PHNotify("No player here", NOTIFY_GENERIC, 3)
 					end
 				end
 			else
@@ -738,7 +743,7 @@ hook.Add("Think", "CrouchUndisguise", function()
                     ply:SetHMaxHealth(100)
                     ply:SetHealth(100)
                 else
-                    ply:SendLua('notification.AddLegacy("Not enough room to undisguise!", NOTIFY_ERROR, 3)')
+                    ply:PHNotify("Not enough room to undisguise!", NOTIFY_ERROR, 3)
                 end
             end
         else
@@ -764,7 +769,7 @@ hook.Add("Think", "FakePropPlace", function()
 				-- check cooldown
 				if ply.fakePropCooldown and ply.fakePropCooldown > CurTime() then
 					local remaining = math.ceil(ply.fakePropCooldown - CurTime())
-					ply:SendLua('notification.AddLegacy("Fake prop on cooldown: ' .. remaining .. 's", NOTIFY_ERROR, 3)')
+					ply:PHNotify("Fake prop on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
 					continue
 				end
 
@@ -796,7 +801,7 @@ hook.Add("Think", "FakePropPlace", function()
 				fake.FakePropOwner = ply
 
 				ply.fakePropCooldown = CurTime() + 40
-				ply:SendLua('notification.AddLegacy("Fake prop placed :)", NOTIFY_HINT, 3)')
+				ply:PHNotify("Fake prop placed :)", NOTIFY_HINT, 3)
 			end
 		else
 			ply.useHoldTime = 0
@@ -810,7 +815,7 @@ hook.Add("EntityTakeDamage", "FakePropDetect", function(ent, dmginfo)
 	if not ent.IsFakeProp then return end
 	local attacker = dmginfo:GetAttacker()
 	if IsValid(attacker) and attacker:IsPlayer() and attacker:IsHunter() then
-		attacker:SendLua('notification.AddLegacy("It was a decoy!", NOTIFY_HINT, 3)')
+		attacker:PHNotify("It was a decoy!", NOTIFY_HINT, 3)
 		ent:Remove()
 	end
 end)
