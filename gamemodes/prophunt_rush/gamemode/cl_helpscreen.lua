@@ -9,6 +9,7 @@ F3 - Taunt menu
 
 == HUNTERS ==
 HOLD SPRINT while looking at something (2.5s) - Check if a player is hiding there
+C - Ping: the closest prop plays a sound (50s cooldown)
 
 
 == OBJECTIVES ==

@@ -140,6 +140,8 @@ end
 concommand.Add("+menu_context", function()
 	if (GAMEMODE:GetGameState() == ROUND_POST && !timer.Exists("ph_timer_show_results_delay")) || GAMEMODE:GetGameState() == ROUND_MAPVOTE then
 		GAMEMODE:ToggleEndRoundMenuVisibility()
+	elseif LocalPlayer():IsHunter() then
+		RunConsoleCommand("ph_hunter_ping")
 	else
 		RunConsoleCommand("ph_lockrotation")
 	end

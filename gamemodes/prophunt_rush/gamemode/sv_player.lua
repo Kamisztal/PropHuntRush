@@ -917,3 +917,43 @@ hook.Add("Think", "PropRemoveObject", function()
 		end
 	end
 end)
+
+-- Hunter ping: the closest alive prop plays a random sound (context menu key, C by default).
+local pingSounds = {
+	"ambient/voices/cough1.wav",
+	"ambient/voices/cough2.wav",
+	"ambient/creatures/rats1.wav",
+	"ambient/creatures/pigeon_idle1.wav",
+	"ambient/materials/dinnerplates1.wav",
+	"npc/zombie/zombie_voice_idle1.wav"
+}
+
+concommand.Add("ph_hunter_ping", function(ply)
+	if !IsValid(ply) || !ply:Alive() || !ply:IsHunter() then return end
+	if GAMEMODE:GetGameState() != ROUND_SEEK then return end
+
+	if ply.pingCooldown && ply.pingCooldown > CurTime() then
+		local remaining = math.ceil(ply.pingCooldown - CurTime())
+		ply:PHNotify("Ping on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
+		return
+	end
+
+	local closest, closestDist
+	for _, prop in ipairs(player.GetAll()) do
+		if prop:Alive() && prop:IsProp() then
+			local dist = prop:GetPos():DistToSqr(ply:GetPos())
+			if !closestDist || dist < closestDist then
+				closest, closestDist = prop, dist
+			end
+		end
+	end
+
+	if !closest then return end
+
+	closest:EmitSound(pingSounds[math.random(#pingSounds)], 80)
+
+	ply.pingCooldown = CurTime() + GAMEMODE.HunterPingCooldown:GetInt()
+	ply:SetNWFloat("pingCooldownEnd", ply.pingCooldown)
+	ply:PHNotify("The closest prop made a noise!", NOTIFY_HINT, 3)
+	closest:PHNotify("A hunter made you ring!", NOTIFY_ERROR, 3)
+end)

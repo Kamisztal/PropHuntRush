@@ -66,6 +66,19 @@ function GM:HUDPaint()
 		end
 	end
 
+	-- Hunter ping cooldown
+	if IsValid(ply) and ply:Alive() and ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
+		local left = ply:GetNWFloat("pingCooldownEnd", 0) - CurTime()
+		local txt, col
+		if left > 0 then
+			txt, col = "PING " .. math.ceil(left) .. "s", Color(180, 180, 180)
+		else
+			local key = input.LookupBinding("menu_context")
+			txt, col = "PING READY [" .. (key && key:upper() || "UNBOUND") .. "]", Color(255, 200, 0)
+		end
+		draw.ShadowText(txt, "RobotoHUD-15", ScrW() / 2, ScrH() - 20, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+	end
+
 	-- Remove object countdown
 	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
 		local removeTime = ply:GetNWFloat("removeHoldTime", 0)
