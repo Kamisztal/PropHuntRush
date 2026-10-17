@@ -1,5 +1,8 @@
 concommand.Add("ph_jointeam", function(ply, com, args)
+	if !IsValid(ply) then return end
+
 	local newTeam = tonumber(args[1]) || TEAM_SPEC -- Default to spectators if there's a problem
+	if newTeam != TEAM_SPEC && newTeam != TEAM_HUNTER && newTeam != TEAM_PROP then return end
 	if ply:Team() == newTeam then return end
 
 	-- Always able to join spectator team

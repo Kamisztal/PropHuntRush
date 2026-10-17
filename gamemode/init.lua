@@ -45,11 +45,6 @@ function GM:Initialize()
 	self:StartAutoTauntTimer()
 end
 
-hook.Add("Think", "StartupVersionCheck", function()
-	hook.Remove("Think", "StartupVersionCheck")
-	GAMEMODE:CheckForNewVersion()
-end)
-
 function GM:InitPostEntity()
 	self:InitPostEntityAndMapCleanup()
 

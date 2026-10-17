@@ -31,58 +31,30 @@ dtypes[DMG_BUCKSHOT] = "Bullet"
 local DeathRagdollsPerPlayer = 3
 local DeathRagdollsPerServer = 22
 
+-- Drops invalid ragdolls, then removes the oldest ones so a new one fits under the limit.
+local function pruneRagdolls(list, limit)
+	if limit < 0 then return end
+
+	for i = #list, 1, -1 do
+		if !IsValid(list[i]) then table.remove(list, i) end
+	end
+
+	while #list > 0 && #list >= limit do
+		list[1]:Remove()
+		table.remove(list, 1)
+	end
+end
+
 if !PlayerMeta.CreateRagdollOld then
 	PlayerMeta.CreateRagdollOld = PlayerMeta.CreateRagdoll
 end
 
 function PlayerMeta:CreateRagdoll(attacker, dmginfo)
-	local ent = self:GetNWEntity("DeathRagdoll")
-
-	-- remove old player ragdolls
 	if !self.DeathRagdolls then self.DeathRagdolls = {} end
 
-	local countPlayerRagdolls = 1
-	for k, rag in pairs(self.DeathRagdolls) do
-		if IsValid(rag) then
-			countPlayerRagdolls = countPlayerRagdolls + 1
-		else
-			self.DeathRagdolls[k] = nil
-		end
-	end
-
-	if DeathRagdollsPerPlayer >= 0 && countPlayerRagdolls > DeathRagdollsPerPlayer then
-		for i = 0, countPlayerRagdolls do
-			if countPlayerRagdolls > DeathRagdollsPerPlayer then
-				self.DeathRagdolls[1]:Remove()
-				table.remove(self.DeathRagdolls, 1)
-				countPlayerRagdolls = countPlayerRagdolls - 1
-			else
-				break
-			end
-		end
-	end
-
-	-- remove old server ragdolls
-	local c2 = 1
-	for k, rag in pairs(GAMEMODE.DeathRagdolls) do
-		if IsValid(rag) then
-			c2 = c2 + 1
-		else
-			GAMEMODE.DeathRagdolls[k] = nil
-		end
-	end
-
-	if DeathRagdollsPerServer >= 0 && c2 > DeathRagdollsPerServer then
-		for i = 0, c2 do
-			if c2 > DeathRagdollsPerServer then
-				GAMEMODE.DeathRagdolls[1]:Remove()
-				table.remove(GAMEMODE.DeathRagdolls, 1)
-				c2 = c2 - 1
-			else
-				break
-			end
-		end
-	end
+	-- remove old ragdolls (per player, then for the whole server)
+	pruneRagdolls(self.DeathRagdolls, DeathRagdollsPerPlayer)
+	pruneRagdolls(GAMEMODE.DeathRagdolls, DeathRagdollsPerServer)
 
 	local Data = duplicator.CopyEntTable(self)
 	if !util.IsValidRagdoll(Data.Model) then
@@ -147,8 +119,8 @@ function PlayerMeta:GetRagdollEntity()
 	return self:GetRagdollEntityOld()
 end
 
-if !PlayerMeta.GetRagdollOwnerOld then
-	PlayerMeta.GetRagdollOwnerOld = PlayerMeta.GetRagdollOwner
+if !EntityMeta.GetRagdollOwnerOld then
+	EntityMeta.GetRagdollOwnerOld = EntityMeta.GetRagdollOwner
 end
 
 function EntityMeta:GetRagdollOwner()

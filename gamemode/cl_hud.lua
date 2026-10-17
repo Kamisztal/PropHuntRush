@@ -74,8 +74,8 @@ local helpKeysProps = {
 }
 
 local function keyName(str)
-	str = input.LookupBinding(str)
-	return str:upper()
+	local key = input.LookupBinding(str)
+	return key && key:upper() || "UNBOUND"
 end
 
 function GM:DrawGameHUD()
