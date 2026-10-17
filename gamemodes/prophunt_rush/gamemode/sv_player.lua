@@ -783,6 +783,7 @@ hook.Add("Think", "FakePropPlace", function()
 				fake.FakePropOwner = ply
 
 				ply.fakePropCooldown = CurTime() + 40
+				ply:SetNWFloat("fakePropCooldownEnd", ply.fakePropCooldown)
 				ply:PHNotify("Fake prop placed :)", NOTIFY_HINT, 3)
 			end
 		else
@@ -869,6 +870,7 @@ hook.Add("Think", "PropRemoveObject", function()
 
 			ent:Remove()
 			ply.removeCooldown = CurTime() + GAMEMODE.PropRemoveCooldown:GetInt()
+			ply:SetNWFloat("removeCooldownEnd", ply.removeCooldown)
 			ply:PHNotify("Object removed", NOTIFY_HINT, 3)
 		end
 	end

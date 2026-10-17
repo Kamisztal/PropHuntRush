@@ -55,25 +55,37 @@ function GM:HUDPaint()
 		end
 	end
 
-	-- Hunter abilities, right side at mid height (the ammo HUD is at the bottom): cooldown or ready + key
-	if IsValid(ply) and ply:Alive() and ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
-		local abilities = {
-			{"PING", "pingCooldownEnd", "menu_context"},
-			{"SHOCKWAVE", "shockwaveCooldownEnd", "speed"}
-		}
+	-- Abilities, right side a bit below mid height (the ammo HUD is at the bottom):
+	-- cooldown, or ready + key. {name, networked cooldown end, key binding, held key}
+	if IsValid(ply) and ply:Alive() and (self:GetGameState() == ROUND_HIDE or self:GetGameState() == ROUND_SEEK) then
+		local abilities = {}
+		if ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
+			abilities = {
+				{"PING", "pingCooldownEnd", "menu_context", false},
+				{"SHOCKWAVE", "shockwaveCooldownEnd", "speed", false}
+			}
+		elseif ply:IsProp() then
+			if ply:IsDisguised() then
+				table.insert(abilities, {"FAKE PROP", "fakePropCooldownEnd", "speed", true})
+				table.insert(abilities, {"UNDISGUISE", nil, "duck", true})
+			end
+			table.insert(abilities, {"REMOVE OBJECT", "removeCooldownEnd", "reload", true})
+		end
 
 		local lineH = draw.GetFontHeight("RobotoHUD-10") + 4
 		for i, ability in ipairs(abilities) do
-			local left = ply:GetNWFloat(ability[2], 0) - CurTime()
+			local left = ability[2] and ply:GetNWFloat(ability[2], 0) - CurTime() or 0
 			local txt, col
 			if left > 0 then
 				txt, col = ability[1] .. " " .. math.ceil(left) .. "s", Color(180, 180, 180)
 			else
 				local key = input.LookupBinding(ability[3])
-				txt, col = ability[1] .. " READY [" .. (key && key:upper() || "UNBOUND") .. "]", Color(255, 200, 0)
+				key = key and key:upper() or "UNBOUND"
+				if ability[4] then key = "HOLD " .. key end
+				txt, col = ability[1] .. " READY [" .. key .. "]", Color(255, 200, 0)
 			end
 
-			draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() / 2 + (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+			draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() * 0.6 + (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 		end
 	end
 
