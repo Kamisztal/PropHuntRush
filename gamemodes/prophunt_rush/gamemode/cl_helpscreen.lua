@@ -4,6 +4,7 @@ LEFT CLICK - Disguise as the prop you are looking at
 C - Lock your prop's rotation when disguised
 HOLD SPRINT (2s, disguised) - Place a fake prop to fool the hunters
 HOLD CROUCH (3s, disguised) - Go back to human form
+HOLD RELOAD (2s) on an object - Make it disappear (50s cooldown)
 F3 - Taunt menu
 
 == HUNTERS ==

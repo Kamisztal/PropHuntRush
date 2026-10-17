@@ -845,3 +845,75 @@ hook.Add("EntityTakeDamage", "FakePropDetect", function(ent, dmginfo)
 		ent:Remove()
 	end
 end)
+
+-- Remove object: a prop holds reload for 2s while looking at an object to make it disappear
+-- (props have no weapon, so reload is free). The map cleanup brings it back next round.
+local REMOVE_HOLD_TIME = 2
+local REMOVE_MAX_DISTANCE = 200
+local removableClasses = {
+	prop_physics = true,
+	prop_physics_multiplayer = true,
+	prop_dynamic = true
+}
+
+local function resetRemoveHold(ply)
+	if ply.removeHoldTime then
+		ply.removeHoldTime = nil
+		ply.removeTarget = nil
+		ply:SetNWFloat("removeHoldTime", 0)
+	end
+end
+
+hook.Add("Think", "PropRemoveObject", function()
+	local state = GAMEMODE:GetGameState()
+
+	for _, ply in ipairs(player.GetAll()) do
+		if !ply:Alive() || !ply:IsProp() || (state != ROUND_HIDE && state != ROUND_SEEK) then
+			resetRemoveHold(ply)
+			continue
+		end
+
+		-- on cooldown: tell the player once when the key is pressed
+		if ply.removeCooldown && ply.removeCooldown > CurTime() then
+			if ply:KeyPressed(IN_RELOAD) then
+				local remaining = math.ceil(ply.removeCooldown - CurTime())
+				ply:PHNotify("Remove on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
+			end
+			resetRemoveHold(ply)
+			continue
+		end
+
+		local tr = ply:GetPropEyeTrace()
+		local ent = tr.Entity
+		local valid = ply:KeyDown(IN_RELOAD) && IsValid(ent) && removableClasses[ent:GetClass()]
+			&& tr.StartPos:Distance(tr.HitPos) <= REMOVE_MAX_DISTANCE
+
+		if !valid then
+			resetRemoveHold(ply)
+			continue
+		end
+
+		-- looking at another object restarts the countdown
+		if ply.removeTarget != ent then
+			ply.removeTarget = ent
+			ply.removeHoldTime = 0
+		end
+
+		ply.removeHoldTime = ply.removeHoldTime + FrameTime()
+		ply:SetNWFloat("removeHoldTime", ply.removeHoldTime)
+
+		if ply.removeHoldTime >= REMOVE_HOLD_TIME then
+			resetRemoveHold(ply)
+
+			local eff = EffectData()
+			eff:SetOrigin(ent:GetPos())
+			eff:SetScale(math.max(ent:OBBMaxs().x - ent:OBBMins().x, ent:OBBMaxs().y - ent:OBBMins().y) / 2)
+			eff:SetMagnitude(ent:OBBMaxs().z - ent:OBBMins().z)
+			util.Effect("ph_disguise", eff, true, true)
+
+			ent:Remove()
+			ply.removeCooldown = CurTime() + GAMEMODE.PropRemoveCooldown:GetInt()
+			ply:PHNotify("Object removed", NOTIFY_HINT, 3)
+		end
+	end
+end)

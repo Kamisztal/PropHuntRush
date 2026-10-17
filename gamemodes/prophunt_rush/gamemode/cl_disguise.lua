@@ -74,5 +74,12 @@ function GM:RenderDisguiseHalo()
 			end
 		end
 		halo.Add(tab, team.GetColor(TEAM_PROP), 2, 2, 2, true, false)
+
+		if client:GetNWFloat("removeHoldTime", 0) > 0 then
+			local target = client:GetPropEyeTrace().Entity
+			if IsValid(target) then
+				halo.Add({target}, Color(255, 160, 60), 3, 3, 2, true, true)
+			end
+		end
 	end
 end

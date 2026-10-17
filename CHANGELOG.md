@@ -2,6 +2,11 @@
 
 ## v1.0 (en cours)
 
+### Nouveautés
+- **Suppression d'objet** : un prop maintient R (recharger) 2 s en visant un objet pour le faire disparaître,
+  pour que les joueurs ne connaissent plus la map par cœur. Cooldown de 50 s (`ph_prop_remove_cooldown`),
+  objets physiques et dynamiques uniquement, l'objet revient au round suivant.
+
 ### Changement important pour les serveurs
 - Le gamemode s'appelle maintenant `prophunt_rush` (avant : `ultimateph`).
   Les serveurs doivent lancer `+gamemode prophunt_rush`.

@@ -65,12 +65,24 @@ function GM:HUDPaint()
 			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(100, 255, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
+
+	-- Remove object countdown
+	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
+		local removeTime = ply:GetNWFloat("removeHoldTime", 0)
+		if removeTime > 0 then
+			local remaining = string.format("%.1f", 2 - removeTime)
+			local x = ScrW() / 2
+			local y = ScrH() / 2 + 90
+			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 160, 60), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	end
 end
 
 local helpKeysProps = {
 	{"attack", "Disguise as prop"},
 	{"menu_context", "Lock prop rotation"},
-	{"gm_showspare1", "Taunt"}
+	{"gm_showspare1", "Taunt"},
+	{"reload", "Remove object (hold)"}
 }
 
 local function keyName(str)
