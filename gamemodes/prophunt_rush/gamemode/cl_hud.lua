@@ -55,7 +55,7 @@ function GM:HUDPaint()
 		end
 	end
 
-	-- Hunter abilities, bottom right: cooldown or ready + key
+	-- Hunter abilities, right side at mid height (the ammo HUD is at the bottom): cooldown or ready + key
 	if IsValid(ply) and ply:Alive() and ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
 		local abilities = {
 			{"PING", "pingCooldownEnd", "menu_context"},
@@ -73,7 +73,7 @@ function GM:HUDPaint()
 				txt, col = ability[1] .. " READY [" .. (key && key:upper() || "UNBOUND") .. "]", Color(255, 200, 0)
 			end
 
-			draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() - 20 - (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+			draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() / 2 + (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 		end
 	end
 

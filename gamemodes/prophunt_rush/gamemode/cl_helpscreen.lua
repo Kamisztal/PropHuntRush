@@ -8,7 +8,7 @@ HOLD RELOAD (2s) on an object - Make it disappear (50s cooldown)
 F3 - Taunt menu
 
 == HUNTERS ==
-SPRINT - Shockwave: pushes the objects in front of you, props don't move (30s cooldown)
+SPRINT - Shockwave: pushes the objects in front of you, props don't move (costs 10 HP, 30s cooldown)
 C - Ping: the closest prop plays a sound (50s cooldown)
 
 

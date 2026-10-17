@@ -8,7 +8,8 @@
   objets physiques et dynamiques uniquement, l'objet revient au round suivant.
 - **Onde de choc des hunters** (remplace la stare detection, trop lente) : Maj pousse les objets physiques
   visibles devant soi (cône de 35°, 400 unités). Les props déguisés et les leurres ne bougent pas.
-  Les objets projetés ne font pas de dégâts. Cooldown de 30 s (`ph_hunter_shockwave_cooldown`).
+  Les objets projetés ne font pas de dégâts. Coûte 10 PV (`ph_hunter_shockwave_cost`, impossible sous 10 PV),
+  cooldown de 30 s (`ph_hunter_shockwave_cooldown`).
 - **Ping des hunters** : touche C, le prop vivant le plus proche joue un son aléatoire.
   Cooldown de 50 s par hunter (`ph_hunter_ping_cooldown`), indicateur en bas de l'écran.
 - **Coéquipiers visibles à travers les murs** pour les props (pas les hunters : ça gêne quand on surveille un objet).

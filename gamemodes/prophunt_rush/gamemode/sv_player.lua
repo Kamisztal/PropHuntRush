@@ -919,7 +919,7 @@ end)
 -- the hunter has to spot the object that didn't react.
 local SHOCKWAVE_RANGE = 400
 local SHOCKWAVE_CONE = math.cos(math.rad(35)) -- 35 degrees on each side of the crosshair
-local SHOCKWAVE_SPEED = 450
+local SHOCKWAVE_SPEED = 250
 local SHOCKWAVE_NO_DAMAGE_TIME = 3 -- pushed objects can't hurt anyone for this long
 
 local pushableClasses = {
@@ -936,6 +936,14 @@ hook.Add("KeyPress", "HunterShockwave", function(ply, key)
 		ply:PHNotify("Shockwave on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
 		return
 	end
+
+	-- costs health, so it can't be used without thinking (and can't kill the hunter)
+	local cost = GAMEMODE.HunterShockwaveCost:GetInt()
+	if ply:Health() <= cost then
+		ply:PHNotify("Not enough health for a shockwave", NOTIFY_ERROR, 3)
+		return
+	end
+	ply:SetHealth(ply:Health() - cost)
 
 	local eye, aim = ply:EyePos(), ply:GetAimVector()
 	for _, ent in ipairs(ents.FindInSphere(eye, SHOCKWAVE_RANGE)) do
