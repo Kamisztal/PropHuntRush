@@ -1,6 +1,3 @@
-local url = "https://raw.githubusercontent.com/datanext27/ultimateph/master/gamemodes/ultimateph/ultimateph.txt"
-local downloadlinks = "https://steamcommunity.com/sharedfiles/filedetails/?id=3028430983"
-
 function GM:CheckForNewVersion(ply)
 	local req = {}
 	req.url = url

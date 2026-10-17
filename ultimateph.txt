@@ -4,7 +4,6 @@
 	"title"		"Prop Hunt RUSH"
 	"maps"		"^ph_"
 	"menusystem"	"1"
-	"workshopid"	"3028430983"
 	"version" 	"v1.3.2"
 	"settings"
 	{
