@@ -149,23 +149,25 @@ end
 local LOW_HEALTH = 25
 local COLOR_LOW = Color(255, 90, 90)
 
+local VALUE_SIZE, EXTRA_SIZE, LABEL_SIZE = 40, 21, 15
+
 local function drawCorner(label, value, extra, col, x, alignX)
 	local C = PHUI.Colors
 	local margin = PHUI.Scale(24)
 	local y = ScrH() - margin
-	local valueH = PHUI.FontHeight(34)
+	local valueH = PHUI.FontHeight(VALUE_SIZE)
 
 	-- value, with the smaller "/ reserve" next to it
 	local extraW = 0
 	if extra then
-		extraW = PHUI.TextSize(extra, 18) + PHUI.Scale(8)
-		local ex = alignX == TEXT_ALIGN_RIGHT && x || x + PHUI.TextSize(value, 34) + PHUI.Scale(8)
-		PHUI.Text(extra, 18, ex, y - PHUI.Scale(3), C.Muted, alignX == TEXT_ALIGN_RIGHT && TEXT_ALIGN_RIGHT || TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
+		extraW = PHUI.TextSize(extra, EXTRA_SIZE) + PHUI.Scale(8)
+		local ex = alignX == TEXT_ALIGN_RIGHT && x || x + PHUI.TextSize(value, VALUE_SIZE) + PHUI.Scale(8)
+		PHUI.Text(extra, EXTRA_SIZE, ex, y - PHUI.Scale(3), C.Muted, alignX == TEXT_ALIGN_RIGHT && TEXT_ALIGN_RIGHT || TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 	end
 
 	local vx = alignX == TEXT_ALIGN_RIGHT && x - extraW || x
-	PHUI.Text(value, 34, vx, y, col, alignX, TEXT_ALIGN_BOTTOM)
-	PHUI.Text(label, 13, x, y - valueH, C.Muted, alignX, TEXT_ALIGN_BOTTOM)
+	PHUI.Text(value, VALUE_SIZE, vx, y, col, alignX, TEXT_ALIGN_BOTTOM)
+	PHUI.Text(label, LABEL_SIZE, x, y - valueH, C.Muted, alignX, TEXT_ALIGN_BOTTOM)
 end
 
 function GM:DrawHealth(ply)
@@ -201,8 +203,8 @@ function GM:DrawHealth(ply)
 	local secType = wep:GetSecondaryAmmoType()
 	local sec = secType >= 0 && ply:GetAmmoCount(secType) || 0
 	if sec > 0 then
-		local y = ScrH() - margin - PHUI.FontHeight(34) - PHUI.FontHeight(13) - PHUI.Scale(6)
-		PHUI.Text("ALT  " .. sec, 15, x, y, PHUI.Colors.Muted, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+		local y = ScrH() - margin - PHUI.FontHeight(VALUE_SIZE) - PHUI.FontHeight(LABEL_SIZE) - PHUI.Scale(6)
+		PHUI.Text("ALT  " .. sec, 17, x, y, PHUI.Colors.Muted, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 	end
 end
 
