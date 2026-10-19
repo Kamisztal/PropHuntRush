@@ -15,6 +15,13 @@
 - **Coéquipiers visibles à travers les murs** pour les props (pas les hunters : ça gêne quand on surveille un objet).
   Désactivable avec `ph_see_teammates 0` (ils restent alors entourés, mais seulement quand on les voit).
 
+### Nouvelle identité visuelle
+- **Nouveau scoreboard (Tab)** aux couleurs du logo : logo en en-tête, map, round et phase avec le temps restant,
+  avatars Steam, kills des hunters, rounds survécus des props, ping, joueurs morts grisés,
+  boutons « Join » / « Spectate », profil Steam au clic, crédits en bas.
+- **Couleurs d'équipe** du logo partout : hunters en doré, props en bleu clair.
+- Police **Lilita One** (licence libre SIL OFL) ajoutée à l'addon pour l'interface.
+
 ### Changement important pour les serveurs
 - Le gamemode s'appelle maintenant `prophunt_rush` (avant : `ultimateph`).
   Les serveurs doivent lancer `+gamemode prophunt_rush`.

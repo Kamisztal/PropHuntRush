@@ -1,6 +1,15 @@
 {
 	"title": "Prop Hunt RUSH",
 	"type": "gamemode",
-	"tags": ["fun", "build"],
-	"ignore": [".git/*", ".gitignore", ".gitattributes", "*.md"]
+	"tags": [
+		"fun",
+		"build"
+	],
+	"ignore": [
+		".git/*",
+		".gitignore",
+		".gitattributes",
+		"*.md",
+		"resource/fonts/*.txt"
+	]
 }

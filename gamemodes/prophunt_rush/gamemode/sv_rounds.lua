@@ -142,6 +142,7 @@ function GM:SetupRound()
 
 	self:CleanupMap()
 	self.Rounds = self.Rounds + 1
+	SetGlobalInt("PHRound", self.Rounds)
 
 	if self.Rounds == self.RoundLimit:GetInt() then
 		GlobalChatMsg(Color(255, 0, 0), "This is the LAST ROUND!")
@@ -201,6 +202,13 @@ function GM:EndRound(winningTeam)
 	end
 
 	self.LastRoundResult = winningTeam
+
+	-- scoreboard stat: props alive at the end of the round survived it
+	for _, ply in ipairs(player.GetAll()) do
+		if ply:IsProp() && ply:Alive() && ply:GetNWBool("RoundInGame") then
+			ply:SetNWInt("PHSurvived", ply:GetNWInt("PHSurvived", 0) + 1)
+		end
+	end
 
 	hook.Run("PH" .. winningTeam)
 	hook.Run("PHEndRound", winningTeam)

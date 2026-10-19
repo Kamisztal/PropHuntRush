@@ -1,202 +1,258 @@
-﻿if GAMEMODE && IsValid(GAMEMODE.ScoreboardPanel) then
+-- Scoreboard (Tab), in the colors of the Prop Hunt RUSH logo:
+-- night blue background, gold hunters, light blue props, Lilita One font.
+
+if GAMEMODE && IsValid(GAMEMODE.ScoreboardPanel) then
 	GAMEMODE.ScoreboardPanel:Remove()
 end
 
 local menu
 
-surface.CreateFont("ScoreboardPlayer" , {
-	font = "coolvetica",
-	size = 32,
-	weight = 500,
-	antialias = true,
-	italic = false
-})
-
-local function colMul(color, mul)
-	color.r = math.Clamp(math.Round(color.r * mul), 0, 255)
-	color.g = math.Clamp(math.Round(color.g * mul), 0, 255)
-	color.b = math.Clamp(math.Round(color.b * mul), 0, 255)
+-- Lilita One (resource/fonts/LilitaOne-Regular.ttf, SIL Open Font License)
+for _, size in ipairs({14, 18, 22, 28}) do
+	surface.CreateFont("PHRush" .. size, {
+		font = "Lilita One",
+		size = math.Round(size * ScrH() / 1080 * 1.2),
+		weight = 400,
+		antialias = true
+	})
 end
 
-local muted = Material("icon32/muted.png", "noclamp")
-local skull = Material("icon16/cross.png", "noclamp")
+local COLOR_BG = Color(11, 26, 61, 235)
+local COLOR_PANEL = Color(255, 255, 255, 15)
+local COLOR_LINE = Color(255, 255, 255, 12)
+local COLOR_HOVER = Color(255, 255, 255, 18)
+local COLOR_TEXT = Color(255, 255, 255)
+local COLOR_MUTED = Color(159, 179, 217)
+local COLOR_DEAD = Color(110, 125, 155)
 
-local function addPlayerItem(self, mlist, ply, pteam)
-	local but = vgui.Create("DButton")
-	but.player = ply
-	but.ctime = CurTime()
-	but:SetTall(draw.GetFontHeight("RobotoHUD-20") + 4)
-	but:SetText("")
+local logo = Material("prophunt_rush/logo.png", "smooth")
+local skull = Material("icon16/cross.png", "smooth")
+local muted = Material("icon16/sound_mute.png", "smooth")
 
-	function but:Paint(w, h)
-		surface.SetDrawColor(color_black)
+local function withAlpha(col, a)
+	return Color(col.r, col.g, col.b, a)
+end
 
-		if IsValid(ply) && ply:IsPlayer() then
-			local s = 4
-			if !ply:Alive() then
-				surface.SetMaterial(skull)
-				surface.SetDrawColor(220, 220, 220, 255)
-				surface.DrawTexturedRect(s, h / 2 - 16, 32, 32)
-				s = s + 32 + 4
-			end
+-- Per team: which stat is shown and how it is read
+local teamStats = {
+	[TEAM_HUNTER] = {name = "Kills", get = function(ply) return ply:Frags() end},
+	[TEAM_PROP] = {name = "Survived", get = function(ply) return ply:GetNWInt("PHSurvived", 0) end}
+}
 
-			if ply:IsMuted() then
-				surface.SetMaterial(muted)
+local phaseNames = {
+	[ROUND_WAIT] = "Waiting",
+	[ROUND_HIDE] = "Hiding",
+	[ROUND_SEEK] = "Hunting",
+	[ROUND_POST] = "Round over",
+	[ROUND_MAPVOTE] = "Map vote"
+}
 
-				-- draw mute icon
-				surface.SetDrawColor(150, 150, 150, 255)
-				surface.DrawTexturedRect(s, h / 2 - 16, 32, 32)
-				s = s + 32 + 4
-			end
+-- Time left in the current phase, or nil
+local function phaseTimeLeft()
+	local state = GAMEMODE:GetGameState()
+	local left
+	if state == ROUND_HIDE then
+		left = GAMEMODE.HidingTime:GetInt() - GAMEMODE:GetStateRunningTime()
+	elseif state == ROUND_SEEK then
+		local settings = GAMEMODE:GetRoundSettings()
+		left = (settings.RoundTime || 5 * 60) - GAMEMODE:GetStateRunningTime()
+	end
 
-			local col = color_white
-			draw.ShadowText(ply:Ping(), "RobotoHUD-L20", w - 4, 0, col, 2)
-			draw.ShadowText(ply:Nick(), "RobotoHUD-L20", s, 0, col, 0)
+	if !left then return end
+	left = math.max(0, math.floor(left))
+	return string.format("%d:%02d", math.floor(left / 60), left % 60)
+end
+
+local function addPlayerRow(mlist, ply, pteam)
+	local row = vgui.Create("DButton")
+	row.player = ply
+	row.ctime = CurTime()
+	row:SetTall(math.Round(ScrH() * 0.04))
+	row:SetText("")
+
+	local avatar = vgui.Create("AvatarImage", row)
+	avatar:SetPlayer(ply, 64)
+	avatar:SetMouseInputEnabled(false)
+
+	function row:PerformLayout(w, h)
+		local s = h - 8
+		avatar:SetSize(s, s)
+		avatar:SetPos(8, 4)
+	end
+
+	function row:Paint(w, h)
+		if !IsValid(ply) then return end
+
+		local alive = ply:Alive()
+		avatar:SetAlpha(alive && 255 || 70)
+
+		if self:IsHovered() then
+			draw.RoundedBox(6, 0, 0, w, h, COLOR_HOVER)
+		end
+		surface.SetDrawColor(COLOR_LINE)
+		surface.DrawRect(0, h - 1, w, 1)
+
+		local s = h - 8
+		local x = 8 + s + 10
+
+		-- dead: skull on the avatar, grey and struck name
+		if !alive then
+			surface.SetMaterial(skull)
+			surface.SetDrawColor(255, 255, 255, 230)
+			surface.DrawTexturedRect(8 + s / 2 - 8, h / 2 - 8, 16, 16)
+		end
+
+		local nameCol = alive && COLOR_TEXT || COLOR_DEAD
+		local name = ply:Nick()
+		surface.SetFont("PHRush18")
+		local nw, nh = surface.GetTextSize(name)
+		draw.SimpleText(name, "PHRush18", x, h / 2, nameCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		if !alive then
+			surface.SetDrawColor(nameCol)
+			surface.DrawRect(x, h / 2, nw, 2)
+		end
+
+		if ply:IsMuted() then
+			surface.SetMaterial(muted)
+			surface.SetDrawColor(255, 255, 255, 200)
+			surface.DrawTexturedRect(x + nw + 8, h / 2 - 8, 16, 16)
+		end
+
+		-- columns: stat, ping
+		local stat = teamStats[pteam]
+		draw.SimpleText(ply:Ping(), "PHRush14", w - 12, h / 2, COLOR_MUTED, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+		if stat then
+			draw.SimpleText(stat.get(ply), "PHRush18", w - 80, h / 2, nameCol, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 		end
 	end
 
-	function but:DoClick()
+	function row:DoClick()
 		if IsValid(ply) then
 			GAMEMODE:DoScoreboardActionPopup(ply)
 		end
 	end
 
-	mlist:AddItem(but)
+	mlist:AddItem(row)
 end
 
-local function doPlayerItems(self, mlist, pteam)
-	for k, ply in pairs(team.GetPlayers(pteam)) do
+-- Adds new players and removes the ones who left or changed team
+local function refreshPlayerRows(mlist, pteam)
+	local now = CurTime()
+	for _, ply in ipairs(team.GetPlayers(pteam)) do
 		local found = false
-		for t, v in pairs(mlist:GetCanvas():GetChildren()) do
-			if v.player == ply then
+		for _, row in ipairs(mlist:GetCanvas():GetChildren()) do
+			if row.player == ply then
 				found = true
-				v.ctime = CurTime()
+				row.ctime = now
 			end
 		end
 
 		if !found then
-			addPlayerItem(self, mlist, ply, pteam)
+			addPlayerRow(mlist, ply, pteam)
 		end
 	end
 
-	local del = false
-	for t, v in pairs(mlist:GetCanvas():GetChildren()) do
-		if !v.perm && v.ctime != CurTime() then
-			v:Remove()
-			del = true
+	local removed = false
+	for _, row in ipairs(mlist:GetCanvas():GetChildren()) do
+		if !row.perm && row.ctime != now then
+			row:Remove()
+			removed = true
 		end
 	end
 
-	-- make sure the rest of the elements are moved up
-	if del then
-		timer.Simple(0, function() mlist:GetCanvas():InvalidateLayout() end)
+	if removed then
+		timer.Simple(0, function()
+			if IsValid(mlist) then mlist:GetCanvas():InvalidateLayout() end
+		end)
 	end
 end
 
-local function makeTeamList(parent, pteam)
-	local mlist
-	local pnl = vgui.Create("DPanel", parent)
-	pnl:DockPadding(0, 0, 0, 0)
-	local hs = math.Round(draw.GetFontHeight("RobotoHUD-25") * 1.1)
+local function makeButton(parent, text, col, onClick)
+	local but = vgui.Create("DButton", parent)
+	but:SetText("")
 
-	function pnl:Paint(w, h)
-		surface.SetDrawColor(220, 220, 220, 50)
-		surface.SetDrawColor(68, 68, 68, 120)
-		surface.DrawLine(0, hs, 0, h - 1)
-		surface.DrawLine(w - 1, hs, w - 1, h - 1)
-		surface.DrawLine(0, h - 1, w, h - 1)
-		surface.SetDrawColor(55, 55, 55, 120)
-		surface.DrawRect(1, hs, w - 2, h - hs)
+	function but:Paint(w, h)
+		local a = self:IsDown() && 70 || (self:IsHovered() && 55 || 35)
+		draw.RoundedBox(8, 0, 0, w, h, withAlpha(col, a))
+		draw.SimpleText(text, "PHRush18", w / 2, h / 2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
+
+	but.DoClick = onClick
+	return but
+end
+
+local function makeTeamColumn(parent, pteam)
+	local teamCol = team.GetColor(pteam)
+	local stat = teamStats[pteam]
+
+	local pnl = vgui.Create("DPanel", parent)
+	function pnl:Paint(w, h)
+		draw.RoundedBox(12, 0, 0, w, h, COLOR_PANEL)
+	end
+
+	-- header: team name + count
+	local head = vgui.Create("DPanel", pnl)
+	head:Dock(TOP)
+	head:SetTall(math.Round(ScrH() * 0.05))
+	function head:Paint(w, h)
+		draw.RoundedBoxEx(12, 0, 0, w, h, withAlpha(teamCol, 36), true, true, false, false)
+		draw.SimpleText(string.upper(team.GetName(pteam)), "PHRush22", 12, h / 2, teamCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+		local players = team.GetPlayers(pteam)
+		local count = tostring(#players)
+		if pteam == TEAM_PROP then
+			local alive = 0
+			for _, ply in ipairs(players) do
+				if ply:Alive() then alive = alive + 1 end
+			end
+			count = alive .. " / " .. #players .. " alive"
+		end
+		draw.SimpleText(count, "PHRush18", w - 12, h / 2, COLOR_TEXT, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+	end
+
+	-- join button at the bottom
+	local join = makeButton(pnl, "Join", teamCol, function()
+		RunConsoleCommand("ph_jointeam", pteam)
+	end)
+	join:Dock(BOTTOM)
+	join:DockMargin(10, 6, 10, 10)
+	join:SetTall(math.Round(ScrH() * 0.035))
+
+	local mlist = vgui.Create("DScrollPanel", pnl)
+	mlist:Dock(FILL)
+	mlist:DockMargin(4, 4, 4, 0)
+	local canvas = mlist:GetCanvas()
+	function canvas:OnChildAdded(child)
+		child:Dock(TOP)
+	end
+
+	-- column titles
+	local titles = vgui.Create("DPanel")
+	titles:SetTall(draw.GetFontHeight("PHRush14") + 6)
+	titles.perm = true
+	function titles:Paint(w, h)
+		draw.SimpleText("Player", "PHRush14", 8, h / 2, COLOR_MUTED, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+		if stat then
+			draw.SimpleText(stat.name, "PHRush14", w - 80, h / 2, COLOR_MUTED, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+		end
+		draw.SimpleText("Ping", "PHRush14", w - 12, h / 2, COLOR_MUTED, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+	end
+	mlist:AddItem(titles)
 
 	function pnl:Think()
 		if !self.RefreshWait || self.RefreshWait < CurTime() then
 			self.RefreshWait = CurTime() + 0.1
-			doPlayerItems(self, mlist, pteam)
+			refreshPlayerRows(mlist, pteam)
 		end
 	end
 
-	local headp = vgui.Create("DPanel", pnl)
-	headp:DockMargin(0, 0, 0, 4)
-	headp:Dock(TOP)
-	headp:SetTall(hs)
-
-	function headp:Paint(w, h)
-		surface.SetDrawColor(68, 68, 68, 255)
-		draw.RoundedBoxEx(4, 0, 0, w, h, Color(68, 68, 68, 120), true, true, false, false)
-		draw.ShadowText(team.GetName(pteam), "RobotoHUD-25", 6, 0, team.GetColor(pteam), 0)
-	end
-
-	local but = vgui.Create("DButton", headp)
-	but:Dock(RIGHT)
-	but:SetText("")
-	surface.SetFont("RobotoHUD-20")
-	local tw, th = surface.GetTextSize("Join team")
-	but:SetWide(tw + 6)
-
-	function but:DoClick()
-		RunConsoleCommand("ph_jointeam", pteam)
-	end
-
-	function but:Paint(w, h)
-		surface.SetDrawColor(team.GetColor(pteam))
-		surface.SetDrawColor(color_black)
-
-		local col = table.Copy(team.GetColor(pteam))
-		if self:IsDown() then
-			surface.SetDrawColor(12, 50, 50, 120)
-			col.r = col.r * 0.8
-			col.g = col.g * 0.8
-			col.b = col.b * 0.8
-		elseif self:IsHovered() then
-			surface.SetDrawColor(255, 255, 255, 30)
-			col.r = col.r * 1.2
-			col.g = col.g * 1.2
-			col.b = col.b * 1.2
-		end
-
-		draw.ShadowText("Join team", "RobotoHUD-20", 2, h / 2 - th / 2, col, 0)
-	end
-
-	mlist = vgui.Create("DScrollPanel", pnl)
-	mlist:Dock(FILL)
-
-	function mlist:Paint(w, h)
-	end
-
-	-- child positioning
-	local canvas = mlist:GetCanvas()
-	canvas:DockPadding(8, 8, 8, 8)
-
-	function canvas:OnChildAdded(child)
-		child:Dock(TOP)
-		child:DockMargin(0, 0, 0, 4)
-	end
-
-	local head = vgui.Create("DPanel")
-	head:SetTall(draw.GetFontHeight("RobotoHUD-15") * 1.05)
-	head.perm = true
-	local col = Color(190, 190, 190)
-
-	function head:Paint(w, h)
-		draw.ShadowText("Name", "RobotoHUD-15", 4, 0, col, 0)
-		draw.ShadowText("Ping", "RobotoHUD-15", w - 4, 0, col, 2)
-	end
-
-	mlist:AddItem(head)
 	return pnl
-end
-
-function GM:ScoreboardRoundResults(results)
-	self:ScoreboardShow()
-	menu.ResultsPanel.Results = results
-	menu.ResultsPanel:InvalidateLayout()
 end
 
 local function createScoreboardPanel()
 	menu = vgui.Create("DFrame")
 	GAMEMODE.ScoreboardPanel = menu
-	menu:SetSize(ScrW() * 0.8, ScrH() * 0.8)
+	menu:SetSize(math.min(ScrW() * 0.7, 1300), ScrH() * 0.8)
 	menu:Center()
 	menu:MakePopup()
 	menu:SetKeyboardInputEnabled(false)
@@ -204,95 +260,87 @@ local function createScoreboardPanel()
 	menu:SetDraggable(false)
 	menu:ShowCloseButton(false)
 	menu:SetTitle("")
-	menu:DockPadding(8, 8, 8, 8)
-
-	function menu:PerformLayout()
-		if IsValid(menu.HuntersList) then
-			menu.HuntersList:SetWidth((self:GetWide() - 16) * 0.5)
-		end
-	end
+	menu:DockPadding(18, 14, 18, 14)
 
 	function menu:Paint(w, h)
-		surface.SetDrawColor(40, 40, 40, 230)
-		surface.DrawRect(0, 0, w, h)
+		Derma_DrawBackgroundBlur(self, self.OpenTime || 0)
+		draw.RoundedBox(16, 0, 0, w, h, COLOR_BG)
 	end
 
-	menu.Credits = vgui.Create("DPanel", menu)
-	menu.Credits:Dock(TOP)
-	menu.Credits:DockMargin(0, 0, 0, 4)
+	-- header: logo on the left, map / round / phase on the right
+	local header = vgui.Create("DPanel", menu)
+	header:Dock(TOP)
+	header:SetTall(math.Round(ScrH() * 0.1))
+	header:DockMargin(0, 0, 0, 10)
+	function header:Paint(w, h)
+		local lh = h
+		local lw = lh * logo:Width() / math.max(logo:Height(), 1)
+		surface.SetMaterial(logo)
+		surface.SetDrawColor(255, 255, 255)
+		surface.DrawTexturedRect(-lh * 0.15, 0, lw, lh)
 
-	function menu.Credits:Paint(w, h)
-		surface.SetFont("RobotoHUD-25")
-		local t = GAMEMODE.Name || ""
-		local tw = surface.GetTextSize(t)
-		draw.ShadowText(t, "RobotoHUD-25", 4, 0, Color(199, 49, 29), 0)
-		draw.ShadowText(tostring(GAMEMODE.Version || "error") .. " by Gribouillage, based on Prop Hunters & Ultimate Edition", "RobotoHUD-L12", 4 + tw + 24, h  * 0.9, Color(220, 220, 220), 0, 4)
+		local fh = draw.GetFontHeight("PHRush22")
+		draw.SimpleText(game.GetMap(), "PHRush22", w, h / 2 - fh, COLOR_TEXT, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+
+		local round = GetGlobalInt("PHRound", 0)
+		local limit = GAMEMODE.RoundLimit:GetInt()
+		local roundTxt = "Round " .. round .. (limit > 0 && (" / " .. limit) || "")
+		draw.SimpleText(roundTxt, "PHRush18", w, h / 2, COLOR_MUTED, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+
+		local phase = phaseNames[GAMEMODE:GetGameState()] || ""
+		local left = phaseTimeLeft()
+		local phaseTxt = left && (phase .. "  " .. left) || phase
+		draw.SimpleText(phaseTxt, "PHRush18", w, h / 2 + fh, team.GetColor(TEAM_HUNTER), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 	end
 
-	function menu.Credits:PerformLayout()
-		surface.SetFont("RobotoHUD-25")
-		local _, h = surface.GetTextSize(GAMEMODE.Name || "")
-		self:SetTall(h)
+	-- footer: credits
+	local credits = vgui.Create("DPanel", menu)
+	credits:Dock(BOTTOM)
+	credits:SetTall(draw.GetFontHeight("PHRush14") + 4)
+	credits:DockMargin(0, 8, 0, 0)
+	function credits:Paint(w, h)
+		local txt = "Prop Hunt RUSH " .. tostring(GAMEMODE.Version || "") .. " by Gribouillage  -  based on Prop Hunters"
+		draw.SimpleText(txt, "PHRush14", w / 2, h / 2, COLOR_MUTED, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
-	local bottom = vgui.Create("DPanel", menu)
-	bottom:SetTall(draw.GetFontHeight("RobotoHUD-15") * 1.3)
-	bottom:Dock(BOTTOM)
-	bottom:DockMargin(0, 8, 0, 0)
+	-- spectators bar
+	local specs = vgui.Create("DPanel", menu)
+	specs:Dock(BOTTOM)
+	specs:SetTall(math.Round(ScrH() * 0.045))
+	specs:DockMargin(0, 10, 0, 0)
+	specs:DockPadding(6, 6, 6, 6)
+	function specs:Paint(w, h)
+		draw.RoundedBox(10, 0, 0, w, h, COLOR_PANEL)
 
-	surface.SetFont("RobotoHUD-15")
-	local tw = surface.GetTextSize("Spectate")
-
-	function bottom:Paint(w, h)
-		local c
-		for k, ply in pairs(team.GetPlayers(TEAM_SPEC)) do
-			if c then
-				c = c .. ", " .. ply:Nick()
-			else
-				c = ply:Nick()
-			end
+		local names = {}
+		for _, ply in ipairs(team.GetPlayers(TEAM_SPEC)) do
+			table.insert(names, ply:Nick())
 		end
-
-		if c then
-			draw.ShadowText(c, "RobotoHUD-10", tw + 8 + 4, h / 2, color_white, 0, 1)
-		end
+		local txt = "Spectators: " .. (#names > 0 && table.concat(names, ", ") || "none")
+		draw.SimpleText(txt, "PHRush14", 12, h / 2, COLOR_MUTED, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 	end
 
-	local but = vgui.Create("DButton", bottom)
-	but:Dock(LEFT)
-	but:SetText("")
-	but:DockMargin(0, 0, 4, 0)
-	but:SetWide(tw + 8)
-
-	function but:Paint(w, h)
-		local col = Color(90, 90, 90, 160)
-		local colt = Color(190, 190, 190)
-		if self:IsDown() then
-			colMul(colt, 0.5)
-		elseif self:IsHovered() then
-			colMul(colt, 1.2)
-		end
-
-		draw.RoundedBox(4, 0, 0, w, h, col)
-		draw.ShadowText("Spectate", "RobotoHUD-15", w / 2, h / 2, colt, 1, 1)
-	end
-
-	function but:DoClick()
+	local specBut = makeButton(specs, "Spectate", COLOR_TEXT, function()
 		RunConsoleCommand("ph_jointeam", TEAM_SPEC)
-	end
+	end)
+	specBut:Dock(RIGHT)
+	surface.SetFont("PHRush18")
+	specBut:SetWide(surface.GetTextSize("Spectate") + 30)
 
+	-- the two teams side by side
 	local main = vgui.Create("DPanel", menu)
 	main:Dock(FILL)
+	main.Paint = nil
 
-	function main:Paint(w, h)
-		surface.SetDrawColor(40, 40, 40, 230)
+	local hunters = makeTeamColumn(main, TEAM_HUNTER)
+	hunters:Dock(LEFT)
+	hunters:DockMargin(0, 0, 12, 0)
+	local props = makeTeamColumn(main, TEAM_PROP)
+	props:Dock(FILL)
+
+	function main:PerformLayout(w, h)
+		hunters:SetWide((w - 12) / 2)
 	end
-
-	menu.HuntersList = makeTeamList(main, TEAM_HUNTER)
-	menu.HuntersList:Dock(LEFT)
-	menu.HuntersList:DockMargin(0, 0, 8, 0)
-	menu.PropsList = makeTeamList(main, TEAM_PROP)
-	menu.PropsList:Dock(FILL)
 end
 
 function GM:ScoreboardShow()
@@ -300,6 +348,7 @@ function GM:ScoreboardShow()
 		createScoreboardPanel()
 	end
 
+	menu.OpenTime = SysTime()
 	menu:SetVisible(true)
 end
 
@@ -312,18 +361,19 @@ end
 function GM:DoScoreboardActionPopup(ply)
 	local actions = DermaMenu()
 
+	local profile = actions:AddOption("Steam profile")
+	profile:SetIcon("icon16/user.png")
+	function profile:DoClick()
+		if IsValid(ply) then ply:ShowProfile() end
+	end
+
 	if ply:IsAdmin() then
-		local admin = actions:AddOption("Is an Admin")
+		local admin = actions:AddOption("Is an admin")
 		admin:SetIcon("icon16/shield.png")
 	end
 
 	if ply != LocalPlayer() then
-		local t = "Mute"
-		if ply:IsMuted() then
-			t = "Unmute"
-		end
-
-		local mute = actions:AddOption(t)
+		local mute = actions:AddOption(ply:IsMuted() && "Unmute" || "Mute")
 		mute:SetIcon("icon16/sound_mute.png")
 
 		function mute:DoClick()
