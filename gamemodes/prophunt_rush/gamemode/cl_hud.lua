@@ -55,8 +55,8 @@ function GM:HUDPaint()
 		end
 	end
 
-	-- Abilities, right side a bit below mid height (the ammo HUD is at the bottom):
-	-- cooldown, or ready + key. {name, networked cooldown end, key binding, held key}
+	-- Abilities and actions, right side a bit below mid height (the ammo HUD is at the bottom).
+	-- Yellow = available (with its key), grey = cooldown. {name, networked cooldown end, key binding, held key, color}
 	if IsValid(ply) and ply:Alive() and (self:GetGameState() == ROUND_HIDE or self:GetGameState() == ROUND_SEEK) then
 		local abilities = {}
 		if ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
@@ -65,11 +65,20 @@ function GM:HUDPaint()
 				{"SHOCKWAVE", "shockwaveCooldownEnd", "speed", false}
 			}
 		elseif ply:IsProp() then
-			if ply:IsDisguised() then
+			local disguised = ply:IsDisguised()
+			if disguised then
 				table.insert(abilities, {"FAKE PROP", "fakePropCooldownEnd", "speed", true})
 				table.insert(abilities, {"UNDISGUISE", nil, "duck", true})
 			end
 			table.insert(abilities, {"REMOVE OBJECT", "removeCooldownEnd", "reload", true})
+			if disguised then
+				if ply:DisguiseRotationLocked() then
+					table.insert(abilities, {"ROTATION LOCKED", nil, "menu_context", false, team.GetColor(TEAM_PROP)})
+				else
+					table.insert(abilities, {"LOCK ROTATION", nil, "menu_context", false})
+				end
+			end
+			table.insert(abilities, {"TAUNT", nil, "gm_showspare1", false})
 		end
 
 		local lineH = draw.GetFontHeight("RobotoHUD-10") + 4
@@ -82,7 +91,7 @@ function GM:HUDPaint()
 				local key = input.LookupBinding(ability[3])
 				key = key and key:upper() or "UNBOUND"
 				if ability[4] then key = "HOLD " .. key end
-				txt, col = ability[1] .. " READY [" .. key .. "]", Color(255, 200, 0)
+				txt, col = ability[1] .. " [" .. key .. "]", ability[5] or Color(255, 200, 0)
 			end
 
 			draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() * 0.6 + (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
@@ -99,18 +108,6 @@ function GM:HUDPaint()
 			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 160, 60), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
-end
-
-local helpKeysProps = {
-	{"attack", "Disguise as prop"},
-	{"menu_context", "Lock prop rotation"},
-	{"gm_showspare1", "Taunt"},
-	{"reload", "Remove object (hold)"}
-}
-
-local function keyName(str)
-	local key = input.LookupBinding(str)
-	return key && key:upper() || "UNBOUND"
 end
 
 function GM:DrawGameHUD()
@@ -143,38 +140,6 @@ function GM:DrawGameHUD()
 			local col = table.Copy(team.GetColor(self.LastLooked:Team()))
 			col.a = (1 - (CurTime() - self.LookedFade) / 2) * 255
 			draw.ShadowText(name, "RobotoHUD-20", ScrW() / 2, ScrH() / 2 + 80, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, Color(0, 0, 0, col.a))
-		end
-	end
-
-	local help
-	if LocalPlayer():Alive() then
-		if LocalPlayer():IsProp() then
-			if self:GetGameState() == ROUND_HIDE || (self:GetGameState() == ROUND_SEEK && !LocalPlayer():IsDisguised()) then
-				help = helpKeysProps
-			end
-		end
-	end
-
-	if help then
-		local fh = draw.GetFontHeight("RobotoHUD-L15")
-		local h = #help * fh
-		local x = 20
-		local y = ScrH() / 2 - h / 2
-		local i = 0
-		local tw = 0
-		for k, t in pairs(help) do
-			surface.SetFont("RobotoHUD-15")
-			local name = keyName(t[1])
-			local w = surface.GetTextSize(name)
-			tw = math.max(tw, w)
-		end
-
-		for k, t in pairs(help) do
-			surface.SetFont("RobotoHUD-15")
-			local name = keyName(t[1])
-			draw.ShadowText(name, "RobotoHUD-15", x + tw / 2, y + i * fh, color_white, 1, 0)
-			draw.ShadowText(t[2], "RobotoHUD-L15", x + tw + 10, y + i * fh, color_white, 0, 0)
-			i = i + 1
 		end
 	end
 end
@@ -267,12 +232,6 @@ function GM:DrawHealth(ply)
 	render.SetBlend(1)
 
 	cam.IgnoreZ(false)
-
-	if ply:IsDisguised() && ply:DisguiseRotationLocked() then
-		local fg = draw.GetFontHeight("RobotoHUD-15")
-		draw.ShadowText("ROTATION", "RobotoHUD-15", x + w + 20, y + h / 2 - fg / 2, color_white, 0, 1)
-		draw.ShadowText("LOCK", "RobotoHUD-15", x + w + 20, y + h / 2 + fg / 2, color_white, 0, 1)
-	end
 end
 
 function GM:HUDShouldDraw(name)
