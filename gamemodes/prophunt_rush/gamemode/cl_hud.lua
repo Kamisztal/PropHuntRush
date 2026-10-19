@@ -144,98 +144,72 @@ function GM:DrawGameHUD()
 	end
 end
 
-local polyTex = surface.GetTextureID("VGUI/white.vmt")
+-- Health (bottom left) and ammo (bottom right): just a small label and the number,
+-- in the UI kit style. Replaces the default HUD (whose translated labels overflowed).
+local LOW_HEALTH = 25
+local COLOR_LOW = Color(255, 90, 90)
 
-local function drawPoly(x, y, w, h, percent)
-	local points = 40
-	if percent > 0.5 then
-		local vertexes = {}
-		local hpoints = points / 2
-		local base = math.pi * 1.5
-		local mul = 1 / hpoints * math.pi
-		for i = (1 - percent) * 2 * hpoints, hpoints do
-			table.insert(vertexes, {x = x + w / 2 + math.cos(i * mul + base) * w / 2, y = y + h / 2 + math.sin(i * mul + base) * h / 2})
-		end
+local function drawCorner(label, value, extra, col, x, alignX)
+	local C = PHUI.Colors
+	local margin = PHUI.Scale(24)
+	local y = ScrH() - margin
+	local valueH = PHUI.FontHeight(34)
 
-		table.insert(vertexes, {x = x + w / 2, y = y + h})
-		table.insert(vertexes, {x = x + w / 2, y = y + h / 2})
-
-		surface.SetTexture(polyTex)
-		surface.DrawPoly(vertexes)
+	-- value, with the smaller "/ reserve" next to it
+	local extraW = 0
+	if extra then
+		extraW = PHUI.TextSize(extra, 18) + PHUI.Scale(8)
+		local ex = alignX == TEXT_ALIGN_RIGHT && x || x + PHUI.TextSize(value, 34) + PHUI.Scale(8)
+		PHUI.Text(extra, 18, ex, y - PHUI.Scale(3), C.Muted, alignX == TEXT_ALIGN_RIGHT && TEXT_ALIGN_RIGHT || TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 	end
 
-	local vertexes = {}
-	local hpoints = points / 2
-	local base = math.pi * 0.5
-	local mul = 1 / hpoints * math.pi
-	local p = 0
-	if percent < 0.5 then
-		p = (1 - percent * 2)
-	end
-
-	for i = p * hpoints, hpoints do
-		table.insert(vertexes, {x = x + w / 2 + math.cos(i * mul + base) * w / 2, y = y + h / 2 + math.sin(i * mul + base) * h / 2})
-	end
-	table.insert(vertexes, {x = x + w / 2, y = y})
-	table.insert(vertexes, {x = x + w / 2, y = y + h / 2})
-
-	surface.SetTexture(polyTex)
-	surface.DrawPoly(vertexes)
+	local vx = alignX == TEXT_ALIGN_RIGHT && x - extraW || x
+	PHUI.Text(value, 34, vx, y, col, alignX, TEXT_ALIGN_BOTTOM)
+	PHUI.Text(label, 13, x, y - valueH, C.Muted, alignX, TEXT_ALIGN_BOTTOM)
 end
 
 function GM:DrawHealth(ply)
-	local x = 20
-	local w, h = math.ceil(ScrW() * 0.09), 80
-	h = w
-	local y = ScrH() - 20 - h
-	local ps = 0.05
+	local margin = PHUI.Scale(24)
 
-	surface.SetDrawColor(50, 50, 50, 180)
-	drawPoly(x, y, w, h, 1)
+	-- health
+	local health = math.max(0, math.Round(ply:Health()))
+	local col = team.GetColor(ply:Team())
+	if health <= LOW_HEALTH then
+		-- low health: red, gently pulsing
+		col = ColorAlpha(COLOR_LOW, 170 + 85 * math.abs(math.sin(CurTime() * 3)))
+	end
+	drawCorner("HEALTH", health, nil, col, margin, TEXT_ALIGN_LEFT)
 
-	render.ClearStencil()
-	render.SetStencilEnable(true)
-	render.SetStencilFailOperation(STENCILOPERATION_KEEP)
-	render.SetStencilZFailOperation(STENCILOPERATION_KEEP)
-	render.SetStencilPassOperation(STENCILOPERATION_REPLACE)
-	render.SetStencilCompareFunction(STENCILCOMPARISONFUNCTION_ALWAYS)
-	render.SetStencilWriteMask(1)
-	render.SetStencilTestMask(1)
-	render.SetStencilReferenceValue(1)
-	render.SetBlend(0)
-	render.OverrideDepthEnable(true, false)
+	-- ammo, only for weapons that use some
+	local wep = ply:GetActiveWeapon()
+	if !IsValid(wep) || !ply:Alive() then return end
 
-	surface.SetDrawColor(26, 120, 245, 1)
-	drawPoly(x + w * ps, y + h * ps, w * (1 - 2 * ps), h * (1 - 2 * ps), 1)
+	local ammoType = wep:GetPrimaryAmmoType()
+	if ammoType < 0 then return end
 
-	render.SetStencilEnable(true)
-	render.SetStencilCompareFunction(STENCILCOMPARISONFUNCTION_EQUAL)
-	render.SetStencilPassOperation(STENCILOPERATION_REPLACE)
-	render.SetStencilReferenceValue(1)
+	local clip = wep:Clip1()
+	local reserve = ply:GetAmmoCount(ammoType)
+	local x = ScrW() - margin
+	if clip >= 0 then
+		drawCorner("AMMO", clip, "/ " .. reserve, clip == 0 && COLOR_LOW || PHUI.Colors.Text, x, TEXT_ALIGN_RIGHT)
+	else
+		-- weapons without a clip (grenades...): just the count
+		drawCorner("AMMO", reserve, nil, PHUI.Colors.Text, x, TEXT_ALIGN_RIGHT)
+	end
 
-	local health = ply:Health()
-	local maxhealth = math.max(health, ply:GetHMaxHealth())
-	local nh = math.Round((h - ps * 2) * math.Clamp(health / maxhealth, 0, 1))
-	local tcol = table.Copy(team.GetColor(ply:Team()))
-	tcol.a = 150
-	surface.SetDrawColor(tcol)
-	surface.DrawRect(x, y + h - ps - nh, w, nh)
-
-	draw.ShadowText(math.Round(health) .. "", "RobotoHUD-25", x + w / 2, y + h / 2, color_white, 1, 1)
-
-	render.SetStencilEnable(false)
-	render.SetStencilWriteMask(0)
-	render.SetStencilReferenceValue(0)
-	render.SetStencilTestMask(0)
-	render.SetStencilEnable(false)
-	render.OverrideDepthEnable(false)
-	render.SetBlend(1)
-
-	cam.IgnoreZ(false)
+	-- secondary ammo (SMG grenades...), above
+	local secType = wep:GetSecondaryAmmoType()
+	local sec = secType >= 0 && ply:GetAmmoCount(secType) || 0
+	if sec > 0 then
+		local y = ScrH() - margin - PHUI.FontHeight(34) - PHUI.FontHeight(13) - PHUI.Scale(6)
+		PHUI.Text("ALT  " .. sec, 15, x, y, PHUI.Colors.Muted, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
+	end
 end
 
 function GM:HUDShouldDraw(name)
 	if name == "CHudHealth" then return false end
+	if name == "CHudAmmo" then return false end
+	if name == "CHudSecondaryAmmo" then return false end
 	if name == "CHudVoiceStatus" then return false end
 	if name == "CHudVoiceSelfStatus" then return false end
 

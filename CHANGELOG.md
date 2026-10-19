@@ -21,6 +21,8 @@
   boutons « Join » / « Spectate », profil Steam au clic, crédits en bas.
 - **Couleurs d'équipe** du logo partout : hunters en doré, props en bleu clair.
 - Police **Lilita One** (licence libre SIL OFL) ajoutée à l'addon pour l'interface.
+- **Nouveau HUD des PV et des munitions** : petits chiffres dans les coins avec une étiquette (HEALTH / AMMO),
+  PV à la couleur de l'équipe, en rouge clignotant sous 25. Remplace le HUD du jeu, dont « MUNITIONS » débordait.
 - **Menu des taunts (F3) et écran de fin de round / vote de map** refaits dans le même style.
 - Kit d'interface commun (`cl_ui.lua`) : police avec espacement des lettres, couleurs, boutons, fenêtres,
   barres de défilement. Tous les menus partagent la même DA.
