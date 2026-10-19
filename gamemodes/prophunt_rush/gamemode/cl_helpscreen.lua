@@ -12,7 +12,7 @@ local function helpSections()
 			{"duck", "CTRL", "HOLD ", "Go back to human form (disguised, 3s)"},
 			{"reload", "R", "HOLD ", "Make the object you look at disappear (2s, 50s cooldown)"},
 			{"gm_showspare1", "F3", "", "Taunt menu"},
-			{"gm_showspare2", "F4", "", "Watch a teammate's view: your prop stays still where it is. F4 again for the next one, SPACE to come back. Any damage brings you back"}
+			{"gm_showspare2", "F4", "", "Watch a teammate's view: your prop stays still where it is. F4 again for the next one, then back to you. Any damage brings you back"}
 		}},
 		{title = "HUNTERS", color = team.GetColor(TEAM_HUNTER), lines = {
 			{"speed", "SHIFT", "", "Shockwave: pushes the objects in front of you, disguised props don't move (costs 10 HP, 30s cooldown)"},

@@ -28,7 +28,7 @@ hook.Add("HUDPaint", "PHRemoteViewBanner", function()
 
 	local x = ScrW() / 2
 	local y = ScrH() - PHUI.Scale(24)
-	local hint = "[" .. keyName("gm_showspare2", "F4") .. "] next     [" .. keyName("jump", "SPACE") .. "] back"
+	local hint = "[" .. keyName("gm_showspare2", "F4") .. "] next teammate, then back to you"
 	PHUI.Text(hint, 15, x, y, C.Muted, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
 
 	y = y - PHUI.FontHeight(15) - PHUI.Scale(2)
