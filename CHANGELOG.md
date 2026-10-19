@@ -12,6 +12,10 @@
   cooldown de 30 s (`ph_hunter_shockwave_cooldown`).
 - **Ping des hunters** : touche C, le prop vivant le plus proche joue un son aléatoire.
   Cooldown de 50 s par hunter (`ph_hunter_ping_cooldown`), indicateur en bas de l'écran.
+- **Vue d'un allié (props vivants)** : F4 pour regarder la vue d'un coéquipier prop (le plus proche, puis le suivant),
+  Espace pour revenir. Son propre prop reste immobile à sa place et les sons partent toujours de lui.
+  Le moindre dégât ramène à sa propre vue. Validé par le serveur : impossible de regarder les hunters.
+- **Spectateur** : un prop mort peut aussi suivre les hunters (un hunter mort ne voit toujours que les hunters).
 - **Coéquipiers visibles à travers les murs** pour les props (pas les hunters : ça gêne quand on surveille un objet).
   Désactivable avec `ph_see_teammates 0` (ils restent alors entourés, mais seulement quand on les voit).
 

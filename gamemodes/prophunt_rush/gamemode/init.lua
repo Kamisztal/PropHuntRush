@@ -34,6 +34,8 @@ include("sv_taunt.lua")
 include("sv_mapvote.lua")
 include("sv_bannedmodels.lua")
 include("sv_version.lua")
+include("sh_remoteview.lua")
+include("sv_remoteview.lua")
 include("sh_init.lua")
 
 

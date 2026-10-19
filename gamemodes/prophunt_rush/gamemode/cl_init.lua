@@ -17,6 +17,8 @@ include("cl_endroundboard.lua")
 include("cl_mapvote.lua")
 include("cl_bannedmodels.lua")
 include("cl_aimlaser.lua")
+include("sh_remoteview.lua")
+include("cl_remoteview.lua")
 include("sh_init.lua")
 
 function GM:InitPostEntity()
@@ -51,6 +53,14 @@ end
 
 local camDis, camHeight = 0, 0
 function GM:CalcView(ply, pos, angles, fov)
+	-- remote view (F4): the camera follows the watched teammate's point of view
+	local watched = ply:Alive() && ply:GetRemoteViewTarget()
+	if watched then
+		ply = watched
+		pos = watched:EyePos()
+		angles = watched:EyeAngles()
+	end
+
 	if self:IsCSpectating() && IsValid(self:GetCSpectatee()) then
 		ply = self:GetCSpectatee()
 	end
@@ -114,9 +124,16 @@ function GM:CalcView(ply, pos, angles, fov)
 
 		return { origin=pos, angles=angles, drawviewer=true }
 	end
+
+	-- remote view in first person (our own body is elsewhere, so it is drawn)
+	if watched then
+		return {origin = pos, angles = angles, fov = fov, drawviewer = true}
+	end
 end
 
 function GM:ShouldDrawLocalPlayer(ply)
+	if ply:GetRemoteViewTarget() then return true end
+
 	if ply:IsPlayer() && GetConVar("ph_props_undisguised_thirdperson"):GetBool() && ply:Team() == TEAM_PROP then
 		return true
 	end

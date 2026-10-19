@@ -57,7 +57,7 @@ function GM:HUDPaint()
 
 	-- Abilities and actions, right side a bit below mid height (the ammo HUD is at the bottom).
 	-- Yellow = available (with its key), grey = cooldown. {name, networked cooldown end, key binding, held key, color}
-	if IsValid(ply) and ply:Alive() and (self:GetGameState() == ROUND_HIDE or self:GetGameState() == ROUND_SEEK) then
+	if IsValid(ply) and ply:Alive() and !ply:GetRemoteViewTarget() and (self:GetGameState() == ROUND_HIDE or self:GetGameState() == ROUND_SEEK) then
 		local abilities = {}
 		if ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
 			abilities = {
@@ -79,6 +79,7 @@ function GM:HUDPaint()
 				end
 			end
 			table.insert(abilities, {"TAUNT", nil, "gm_showspare1", false})
+			table.insert(abilities, {"WATCH ALLY", nil, "gm_showspare2", false})
 		end
 
 		local lineH = PHUI.FontHeight(17) + PHUI.Scale(6)

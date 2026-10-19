@@ -59,8 +59,8 @@ function GM:SpectateNext(ply, direction)
 	local index = 1
 	for k, v in pairs(player.GetAll()) do
 		if v != ply then
-			-- can only spectate same team and alive
-			if v:Alive() && (v:Team() == ply:Team() || ply:IsSpectator()) then
+			-- alive teammates only (a dead prop can also watch the hunters, not the other way round)
+			if v:Alive() && (v:Team() == ply:Team() || ply:IsSpectator() || (ply:IsProp() && v:IsHunter())) then
 				table.insert(players, v)
 				if v == ply:GetCSpectatee() then
 					index = #players
