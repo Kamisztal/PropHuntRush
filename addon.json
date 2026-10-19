@@ -10,6 +10,8 @@
 		".gitignore",
 		".gitattributes",
 		"*.md",
-		"resource/fonts/*.txt"
+		"resource/fonts/*.txt",
+		"gamemodes/prophunt_rush/gamemode/models/*.txt",
+		"gamemodes/prophunt_rush/gamemode/taunts/*.txt"
 	]
 }
