@@ -66,7 +66,7 @@ PlayerAwards.MostKills = {
 		for _, ply in ipairs(GAMEMODE:GetPlayingPlayers()) do
 			if !ply:IsHunter() then continue end
 
-			if !killsPly || ply.HunterKills > maxPly.HunterKills then
+			if !maxPly || ply.HunterKills > maxPly.HunterKills then
 				maxPly = ply
 			end
 		end

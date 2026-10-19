@@ -17,96 +17,116 @@ concommand.Add("ph_jointeam", function(ply, com, args)
 	end
 end)
 
-function GM:BalanceTeams()
-	if !self.AutoTeamBalance:GetBool() && self.NumberHunter:GetInt() < (player.GetCount() + 1) then
-		local tabProps = team.GetPlayers(TEAM_PROP)
+-- Number of hunters wanted for a given number of players.
+-- Auto balance on: half of the players. Off: ph_nb_hunter. Always at least one hunter and one prop.
+function GM:GetHunterTarget(numPlayers)
+	if numPlayers <= 1 then return 0 end
 
-		local nbHunters = self.NumberHunter:GetInt()
-
-		while team.NumPlayers(TEAM_HUNTER) > nbHunters do
-			local players = team.GetPlayers(TEAM_HUNTER)
-			local ply = players[math.random(#players)]
-			ply:SetTeam(TEAM_PROP)
-		end
-
-		for k, ply in pairs(tabProps) do
-			if ply:Team() == TEAM_HUNTER then
-				ply:SetTeam(TEAM_PROP)
-			end
-		end
-	elseif !self.AutoTeamBalance:GetBool() && (self.NumberHunter:GetInt() > (player.GetCount() + 1)) then
-		GlobalChatMsg("There is not enough players to have ", self.NumberHunter:GetInt(), " hunters. Now using Auto Team Balance until there is enough players")
-
-		local teamDiff = team.NumPlayers(TEAM_HUNTER) - team.NumPlayers(TEAM_PROP)
-		if math.abs(teamDiff) <= 1 then return end -- Only balance if teams are off by 2 or more players
-
-		local biggerTeam, smallerTeam = TEAM_PROP, TEAM_HUNTER -- Assume props had more players
-		if teamDiff > 1 then -- teamDiff > 1 means hunters had more players
-			biggerTeam = TEAM_HUNTER
-			smallerTeam = TEAM_PROP
-		end
-
-		-- Continuously swap random players from biggerTeam to smallerTeam until sizes are balanced
-		teamDiff = math.abs(teamDiff)
-		while teamDiff > 1 do
-			local players = team.GetPlayers(biggerTeam)
-			local ply = players[math.random(#players)]
-			ply:SetTeam(smallerTeam)
-			GlobalChatMsg(ply:Nick(), " team balanced to ", team.GetColor(smallerTeam), team.GetName(smallerTeam))
-			teamDiff = teamDiff - 2
-		end
+	local target
+	if self.AutoTeamBalance:GetBool() then
+		target = math.floor(numPlayers / 2)
 	else
-		local teamDiff = team.NumPlayers(TEAM_HUNTER) - team.NumPlayers(TEAM_PROP)
-		if math.abs(teamDiff) <= 1 then return end -- Only balance if teams are off by 2 or more players
-
-		local biggerTeam, smallerTeam = TEAM_PROP, TEAM_HUNTER -- Assume props had more players
-		if teamDiff > 1 then -- teamDiff > 1 means hunters had more players
-			biggerTeam = TEAM_HUNTER
-			smallerTeam = TEAM_PROP
-		end
-
-		-- Continuously swap random players from biggerTeam to smallerTeam until sizes are balanced
-		teamDiff = math.abs(teamDiff)
-		while teamDiff > 1 do
-			local players = team.GetPlayers(biggerTeam)
-			local ply = players[math.random(#players)]
-			ply:SetTeam(smallerTeam)
-			GlobalChatMsg(ply:Nick(), " team balanced to ", team.GetColor(smallerTeam), team.GetName(smallerTeam))
-			teamDiff = teamDiff - 2
-		end
+		target = self.NumberHunter:GetInt()
 	end
+
+	return math.Clamp(target, 1, numPlayers - 1)
 end
 
--- Fair hunter rotation: the new hunter is picked among the players who have been
--- hunter the least times (random tiebreaker), everybody else becomes a prop.
-function GM:SwapTeams()
+-- Every player that isn't a spectator.
+local function getTeamPlayers()
 	local players = {}
 	for _, ply in ipairs(player.GetAll()) do
-		if IsValid(ply) && !ply:IsSpectator() then
+		if !ply:IsSpectator() then
 			ply.HunterCount = ply.HunterCount || 0
 			table.insert(players, ply)
 		end
 	end
 
-	if #players == 0 then return end
+	return players
+end
 
-	local minCount = math.huge
-	for _, ply in ipairs(players) do
-		minCount = math.min(minCount, ply.HunterCount)
+-- Sorts players so the ones who have been hunter the least come first,
+-- in a random order among players with the same count.
+-- (table.sort can't be used with a random comparator: Lua errors with "invalid order function")
+local function sortByHunterCount(players)
+	for i = #players, 2, -1 do
+		local j = math.random(i)
+		players[i], players[j] = players[j], players[i]
 	end
 
-	local candidates = {}
-	for _, ply in ipairs(players) do
-		if ply.HunterCount == minCount then
-			table.insert(candidates, ply)
+	-- insertion sort is stable, so the random order is kept between equal counts
+	for i = 2, #players do
+		local ply = players[i]
+		local j = i - 1
+		while j >= 1 && players[j].HunterCount > ply.HunterCount do
+			players[j + 1] = players[j]
+			j = j - 1
+		end
+		players[j + 1] = ply
+	end
+
+	return players
+end
+
+local function makeHunter(ply)
+	ply:SetTeam(TEAM_HUNTER)
+	ply.HunterCount = ply.HunterCount + 1
+end
+
+-- Fair hunter rotation between rounds: the players who have been hunter
+-- the least times become hunters, everybody else becomes a prop.
+function GM:SwapTeams()
+	local players = sortByHunterCount(getTeamPlayers())
+	if #players == 0 then return end
+
+	local target = self:GetHunterTarget(#players)
+	local names = {}
+	for i, ply in ipairs(players) do
+		if i <= target then
+			makeHunter(ply)
+			table.insert(names, ply:Nick())
+		else
+			ply:SetTeam(TEAM_PROP)
 		end
 	end
 
-	local hunter = candidates[math.random(#candidates)]
-	for _, ply in ipairs(players) do
-		ply:SetTeam(ply == hunter && TEAM_HUNTER || TEAM_PROP)
-	end
-	hunter.HunterCount = hunter.HunterCount + 1
+	GlobalChatMsg(Color(50, 220, 150), "Teams rotated! Hunters: ", team.GetColor(TEAM_HUNTER), table.concat(names, ", "))
+end
 
-	GlobalChatMsg(Color(50, 220, 150), "Teams rotated! ", team.GetColor(TEAM_HUNTER), hunter:Nick(), Color(50, 220, 150), " is now hunting.")
+-- Fixes the number of hunters right before a round starts
+-- (players joined or left, settings changed, props stayed props after a win...).
+function GM:BalanceTeams()
+	local players = getTeamPlayers()
+	local target = self:GetHunterTarget(#players)
+
+	local hunters, others = {}, {}
+	for _, ply in ipairs(players) do
+		if ply:IsHunter() then
+			table.insert(hunters, ply)
+		else
+			table.insert(others, ply)
+		end
+	end
+
+	-- too many hunters: the ones who have been hunter the most go back to props
+	sortByHunterCount(hunters)
+	while #hunters > target do
+		local ply = table.remove(hunters)
+		ply:SetTeam(TEAM_PROP)
+		GlobalChatMsg(ply:Nick(), " team balanced to ", team.GetColor(TEAM_PROP), team.GetName(TEAM_PROP))
+	end
+
+	-- not enough hunters: the ones who have been hunter the least become hunters
+	sortByHunterCount(others)
+	while #hunters < target && #others > 0 do
+		local ply = table.remove(others, 1)
+		makeHunter(ply)
+		table.insert(hunters, ply)
+		GlobalChatMsg(ply:Nick(), " team balanced to ", team.GetColor(TEAM_HUNTER), team.GetName(TEAM_HUNTER))
+	end
+
+	-- players without a team yet (just connected) become props
+	for _, ply in ipairs(others) do
+		if !ply:IsProp() then ply:SetTeam(TEAM_PROP) end
+	end
 end

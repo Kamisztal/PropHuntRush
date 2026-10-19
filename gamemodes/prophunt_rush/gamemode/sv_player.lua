@@ -36,7 +36,9 @@ function GM:PlayerDisconnected(ply)
 	local dent = ply:GetNWEntity("disguiseEntity")
 	if IsValid(dent) then dent:Remove() end
 
-	ply:SetTeam(TEAM_HUNTER)
+	-- A leaving player must not count in the round anymore.
+	ply:SetNWBool("RoundInGame", false)
+	ply:SetTeam(TEAM_SPEC)
 end
 
 util.AddNetworkString("hull_set")
@@ -120,11 +122,13 @@ function PlayerMeta:CalculateSpeed()
 		settings.jumpPower = settings.jumpPower * GAMEMODE.PropsJumpPower:GetFloat()
 	end
 	
-	if not self:IsDisguised() then
-		settings.walkSpeed = 310
-    	settings.runSpeed = 310
+	-- Undisguised players (hunters and props in human form) all move at the same speed.
+	if !self:IsDisguised() then
+		settings.walkSpeed = GAMEMODE.UndisguisedSpeed:GetInt()
+		settings.runSpeed = settings.walkSpeed
 	end
-	hook.Call("PlayerCalculateSpeed", ply, settings)
+
+	hook.Run("PlayerCalculateSpeed", self, settings)
 
 	-- set out new speeds
 	if settings.canRun then
@@ -244,7 +248,7 @@ local function loadModels(rootFolder)
 
 		local f = CompileFile(filePath)
 		if !f then
-			return
+			continue
 		end
 
 		setfenv(f, tempG)
@@ -262,7 +266,9 @@ end
 
 function GM:LoadModels()
 	loadModels((GM || GAMEMODE).Folder:sub(11) .. "/gamemode/models/")
-	loadModels("prophunt_rush/models/") -- custom models from servers: lua/prophunt_rush/models/
+	-- custom models from servers: lua/prophunt_rush/models/ (and lua/ultimateph/models/, from before the rename)
+	loadModels("prophunt_rush/models/")
+	loadModels("ultimateph/models/")
 end
 
 GM:LoadModels()
@@ -639,7 +645,7 @@ function GM:PlayerCanSeePlayersChat(text, teamOnly, listener, speaker)
 end
 
 function GM:StartCommand(ply, cmd)
-	if ply:IsBot() then
+	if ply:IsBot() && self.FreezeBots:GetBool() then
 		cmd:SetForwardMove(0)
 		cmd:SetSideMove(0)
 		cmd:SetViewAngles(Angle(0, 0, 0))
@@ -672,9 +678,14 @@ function GM:PlayerCanHearChatVoice(listener, talker, typ, teamOnly)
 		return true
 	end
 
-	-- if the player is dead or a spectator we can't hear them
+	-- alive players hear dead players and spectators only if ph_voice_heardead is on (voice only)
 	if !talker:Alive() || talker:IsSpectator() then
-		return false
+		return typ == "voice" && self.VoiceHearDead:GetBool()
+	end
+
+	-- voice of the other team (ph_voice_hearotherteam)
+	if typ == "voice" && listener:Team() != talker:Team() then
+		return self.VoiceHearTeam:GetBool()
 	end
 
 	return true
@@ -689,71 +700,38 @@ function GM:PlayerCanPickupWeapon(ply, wep)
 
 	return true
 end
--- Stare detection : hunter stares at a prop for 4 seconds to reveal it
-hook.Add("Think", "HunterStareDetect", function()
+
+
+-- Back to human form: a disguised prop holds crouch for 3s
+hook.Add("Think", "CrouchUndisguise", function()
 	for _, ply in ipairs(player.GetAll()) do
 		if not ply:IsValid() or not ply:Alive() then continue end
-		if ply:IsDisguised() then continue end -- only hunters
+		if not ply:IsDisguised() then continue end -- disguised props only
 
-		local tr = ply:GetEyeTrace()
-		local ent = tr.Entity
-
-		if ply:KeyDown(IN_SPEED) and IsValid(ent) and (ent:IsPlayer() or ent:GetClass() == "prop_physics") then
-			ply.stareTarget = ply.stareTarget or ent
-			if ply.stareTarget == ent then
-				ply.stareTime = (ply.stareTime or 0) + FrameTime()
-				ply:SetNWFloat("stareTime", ply.stareTime)
-				if ply.stareTime >= 2.5 then
-					ply.stareTime = 0
-					ply.stareTarget = nil
-					ply:SetNWFloat("stareTime", 0)
-					if ent:IsPlayer() and ent:Team() == TEAM_PROP then
-						ply:PHNotify("Player spotted: " .. ent:Nick(), NOTIFY_HINT, 5)
-					else
-						ply:PHNotify("No player here", NOTIFY_GENERIC, 3)
-					end
+		if ply:KeyDown(IN_DUCK) then
+			ply.crouchTime = (ply.crouchTime or 0) + FrameTime()
+			ply:SetNWFloat("crouchTime", ply.crouchTime)
+			if ply.crouchTime >= 3 then
+				ply.crouchTime = 0
+				ply:SetNWFloat("crouchTime", 0)
+				local hullxy, hullz = 16, 72
+				if ply:CanFitHull(hullxy, hullxy, hullz) then
+					ply:UnDisguise()
+					ply:SetHMaxHealth(100)
+					ply:SetHealth(100)
+				else
+					ply:PHNotify("Not enough room to undisguise!", NOTIFY_ERROR, 3)
 				end
-			else
-				ply.stareTarget = ent
-				ply.stareTime = 0
-				ply:SetNWFloat("stareTime", 0)
 			end
 		else
-			ply.stareTarget = nil
-			ply.stareTime = 0
-			ply:SetNWFloat("stareTime", 0)
+			ply.crouchTime = 0
+			ply:SetNWFloat("crouchTime", 0)
 		end
 	end
 end)
--- Redevenir Humain si la touche sneak est presse
-hook.Add("Think", "CrouchUndisguise", function()
-    for _, ply in ipairs(player.GetAll()) do
-        if not ply:IsValid() or not ply:Alive() then continue end
-        if not ply:IsDisguised() then continue end -- juste les props
 
-        if ply:KeyDown(IN_DUCK) then
-            ply.crouchTime = (ply.crouchTime or 0) + FrameTime()
-            ply:SetNWFloat("crouchTime", ply.crouchTime)
-            if ply.crouchTime >= 3 then
-                ply.crouchTime = 0
-                ply:SetNWFloat("crouchTime", 0)
-                local hullxy, hullz = 16, 72
-                if ply:CanFitHull(hullxy, hullxy, hullz) then
-                    ply:UnDisguise()
-                    ply:SetHMaxHealth(100)
-                    ply:SetHealth(100)
-                else
-                    ply:PHNotify("Not enough room to undisguise!", NOTIFY_ERROR, 3)
-                end
-            end
-        else
-            ply.crouchTime = 0
-            ply:SetNWFloat("crouchTime", 0)
-        end
-    end
-end)
 
--- Fake prop ishallah ca marche 
+-- Fake prop (decoy): a disguised prop holds sprint for 2s to place a copy of its prop
 hook.Add("Think", "FakePropPlace", function()
 	for _, ply in ipairs(player.GetAll()) do
 		if not ply:IsValid() or not ply:Alive() then continue end
@@ -773,7 +751,7 @@ hook.Add("Think", "FakePropPlace", function()
 					continue
 				end
 
-				-- find ground position and spawn fake 40 units in front
+				-- find the ground 75 units in front of the prop
 				local ang = ply:EyeAngles()
 				local forward = ang:Forward()
 				forward.z = 0
@@ -785,22 +763,29 @@ hook.Add("Think", "FakePropPlace", function()
 					filter = ply
 				})
 				if traceDown.Hit then
-    				local disguiseMaxs = ply:GetNWVector("disguiseMaxs")
+					local disguiseMaxs = ply:GetNWVector("disguiseMaxs")
 					local disguiseMins = ply:GetNWVector("disguiseMins")
 					local halfHeight = (disguiseMaxs.z - disguiseMins.z) / 2
 					spawnPos = traceDown.HitPos + Vector(0, 0, halfHeight)
 				end
+				if !util.IsInWorld(spawnPos) then
+					ply:PHNotify("Can't place a fake prop here", NOTIFY_ERROR, 3)
+					continue
+				end
+
 				local fake = ents.Create("prop_physics")
 				fake:SetModel(ply:GetNWString("disguiseModel"))
 				fake:SetSkin(ply:GetNWInt("disguiseSkin", 0))
 				fake:SetPos(spawnPos)
 				fake:SetAngles(ply:GetAngles())
 				fake:Spawn()
-				fake:GetPhysicsObject():EnableMotion(false)
+				local phys = fake:GetPhysicsObject()
+				if IsValid(phys) then phys:EnableMotion(false) end
 				fake.IsFakeProp = true
 				fake.FakePropOwner = ply
 
 				ply.fakePropCooldown = CurTime() + 40
+				ply:SetNWFloat("fakePropCooldownEnd", ply.fakePropCooldown)
 				ply:PHNotify("Fake prop placed :)", NOTIFY_HINT, 3)
 			end
 		else
@@ -810,12 +795,198 @@ hook.Add("Think", "FakePropPlace", function()
 	end
 end)
 
--- if fail
+-- A hunter shooting a decoy destroys it
 hook.Add("EntityTakeDamage", "FakePropDetect", function(ent, dmginfo)
 	if not ent.IsFakeProp then return end
 	local attacker = dmginfo:GetAttacker()
 	if IsValid(attacker) and attacker:IsPlayer() and attacker:IsHunter() then
 		attacker:PHNotify("It was a decoy!", NOTIFY_HINT, 3)
 		ent:Remove()
+	end
+end)
+
+-- Remove object: a prop holds reload for 2s while looking at an object to make it disappear
+-- (props have no weapon, so reload is free). The map cleanup brings it back next round.
+local REMOVE_HOLD_TIME = 2
+local REMOVE_MAX_DISTANCE = 200
+local removableClasses = {
+	prop_physics = true,
+	prop_physics_multiplayer = true,
+	prop_dynamic = true
+}
+
+local function resetRemoveHold(ply)
+	if ply.removeHoldTime then
+		ply.removeHoldTime = nil
+		ply.removeTarget = nil
+		ply:SetNWFloat("removeHoldTime", 0)
+	end
+end
+
+hook.Add("Think", "PropRemoveObject", function()
+	local state = GAMEMODE:GetGameState()
+
+	for _, ply in ipairs(player.GetAll()) do
+		if !ply:Alive() || !ply:IsProp() || (state != ROUND_HIDE && state != ROUND_SEEK) then
+			resetRemoveHold(ply)
+			continue
+		end
+
+		-- on cooldown: tell the player once when the key is pressed
+		if ply.removeCooldown && ply.removeCooldown > CurTime() then
+			if ply:KeyPressed(IN_RELOAD) then
+				local remaining = math.ceil(ply.removeCooldown - CurTime())
+				ply:PHNotify("Remove on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
+			end
+			resetRemoveHold(ply)
+			continue
+		end
+
+		local tr = ply:GetPropEyeTrace()
+		local ent = tr.Entity
+		local valid = ply:KeyDown(IN_RELOAD) && IsValid(ent) && removableClasses[ent:GetClass()]
+			&& tr.StartPos:Distance(tr.HitPos) <= REMOVE_MAX_DISTANCE
+
+		if !valid then
+			resetRemoveHold(ply)
+			continue
+		end
+
+		-- looking at another object restarts the countdown
+		if ply.removeTarget != ent then
+			ply.removeTarget = ent
+			ply.removeHoldTime = 0
+		end
+
+		ply.removeHoldTime = ply.removeHoldTime + FrameTime()
+		ply:SetNWFloat("removeHoldTime", ply.removeHoldTime)
+
+		if ply.removeHoldTime >= REMOVE_HOLD_TIME then
+			resetRemoveHold(ply)
+
+			local eff = EffectData()
+			eff:SetOrigin(ent:GetPos())
+			eff:SetScale(math.max(ent:OBBMaxs().x - ent:OBBMins().x, ent:OBBMaxs().y - ent:OBBMins().y) / 2)
+			eff:SetMagnitude(ent:OBBMaxs().z - ent:OBBMins().z)
+			util.Effect("ph_disguise", eff, true, true)
+
+			ent:Remove()
+			ply.removeCooldown = CurTime() + GAMEMODE.PropRemoveCooldown:GetInt()
+			ply:SetNWFloat("removeCooldownEnd", ply.removeCooldown)
+			ply:PHNotify("Object removed", NOTIFY_HINT, 3)
+		end
+	end
+end)
+
+-- Hunter ping: the closest alive prop plays a random sound (context menu key, C by default).
+local pingSounds = {
+	"ambient/voices/cough1.wav",
+	"ambient/voices/cough2.wav",
+	"ambient/creatures/rats1.wav",
+	"ambient/creatures/pigeon_idle1.wav",
+	"ambient/materials/dinnerplates1.wav",
+	"npc/zombie/zombie_voice_idle1.wav"
+}
+
+concommand.Add("ph_hunter_ping", function(ply)
+	if !IsValid(ply) || !ply:Alive() || !ply:IsHunter() then return end
+	if GAMEMODE:GetGameState() != ROUND_SEEK then return end
+
+	if ply.pingCooldown && ply.pingCooldown > CurTime() then
+		local remaining = math.ceil(ply.pingCooldown - CurTime())
+		ply:PHNotify("Ping on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
+		return
+	end
+
+	local closest, closestDist
+	for _, prop in ipairs(player.GetAll()) do
+		if prop:Alive() && prop:IsProp() then
+			local dist = prop:GetPos():DistToSqr(ply:GetPos())
+			if !closestDist || dist < closestDist then
+				closest, closestDist = prop, dist
+			end
+		end
+	end
+
+	if !closest then return end
+
+	closest:EmitSound(pingSounds[math.random(#pingSounds)], 80)
+
+	ply.pingCooldown = CurTime() + GAMEMODE.HunterPingCooldown:GetInt()
+	ply:SetNWFloat("pingCooldownEnd", ply.pingCooldown)
+	ply:PHNotify("The closest prop made a noise!", NOTIFY_HINT, 3)
+	closest:PHNotify("A hunter made you ring!", NOTIFY_ERROR, 3)
+end)
+
+-- Hunter shockwave: pressing sprint pushes the physics objects in front of the hunter.
+-- Real objects fly around, disguised props (players) and decoys (frozen) don't move:
+-- the hunter has to spot the object that didn't react.
+local SHOCKWAVE_RANGE = 400
+local SHOCKWAVE_CONE = math.cos(math.rad(35)) -- 35 degrees on each side of the crosshair
+local SHOCKWAVE_SPEED = 250
+local SHOCKWAVE_NO_DAMAGE_TIME = 3 -- pushed objects can't hurt anyone for this long
+
+local pushableClasses = {
+	prop_physics = true,
+	prop_physics_multiplayer = true
+}
+
+hook.Add("KeyPress", "HunterShockwave", function(ply, key)
+	if key != IN_SPEED || !ply:Alive() || !ply:IsHunter() then return end
+	if GAMEMODE:GetGameState() != ROUND_SEEK then return end
+
+	if ply.shockwaveCooldown && ply.shockwaveCooldown > CurTime() then
+		local remaining = math.ceil(ply.shockwaveCooldown - CurTime())
+		ply:PHNotify("Shockwave on cooldown: " .. remaining .. "s", NOTIFY_ERROR, 3)
+		return
+	end
+
+	-- costs health, so it can't be used without thinking (and can't kill the hunter)
+	local cost = GAMEMODE.HunterShockwaveCost:GetInt()
+	if ply:Health() <= cost then
+		ply:PHNotify("Not enough health for a shockwave", NOTIFY_ERROR, 3)
+		return
+	end
+	ply:SetHealth(ply:Health() - cost)
+
+	local eye, aim = ply:EyePos(), ply:GetAimVector()
+	for _, ent in ipairs(ents.FindInSphere(eye, SHOCKWAVE_RANGE)) do
+		if !pushableClasses[ent:GetClass()] then continue end
+
+		local phys = ent:GetPhysicsObject()
+		if !IsValid(phys) || !phys:IsMotionEnabled() then continue end
+
+		local center = ent:WorldSpaceCenter()
+		local toEnt = center - eye
+		local dist = toEnt:Length()
+		local dir = toEnt:GetNormalized()
+		if aim:Dot(dir) < SHOCKWAVE_CONE then continue end
+
+		-- doesn't go through walls
+		local tr = util.TraceLine({start = eye, endpos = center, mask = MASK_SOLID_BRUSHONLY})
+		if tr.Hit then continue end
+
+		local strength = 1 - 0.6 * dist / SHOCKWAVE_RANGE -- closer objects are pushed harder
+		phys:Wake()
+		phys:AddVelocity((dir + Vector(0, 0, 0.4)) * SHOCKWAVE_SPEED * strength)
+		ent.ShockwaveTime = CurTime()
+	end
+
+	ply:EmitSound("weapons/physcannon/superphys_launch1.wav", 75)
+	util.ScreenShake(eye, 3, 5, 0.4, SHOCKWAVE_RANGE)
+
+	ply.shockwaveCooldown = CurTime() + GAMEMODE.HunterShockwaveCooldown:GetInt()
+	ply:SetNWFloat("shockwaveCooldownEnd", ply.shockwaveCooldown)
+end)
+
+-- Objects thrown by a shockwave don't hurt players (and don't break)
+hook.Add("EntityTakeDamage", "ShockwaveNoDamage", function(ent, dmginfo)
+	local inflictor = dmginfo:GetInflictor()
+	if IsValid(inflictor) && inflictor.ShockwaveTime && inflictor.ShockwaveTime + SHOCKWAVE_NO_DAMAGE_TIME > CurTime() then
+		return true
+	end
+
+	if ent.ShockwaveTime && ent.ShockwaveTime + SHOCKWAVE_NO_DAMAGE_TIME > CurTime() && dmginfo:IsDamageType(DMG_CRUSH) then
+		return true
 	end
 end)

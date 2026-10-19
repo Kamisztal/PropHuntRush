@@ -33,17 +33,6 @@ function GM:HUDPaint()
 
 	local ply = LocalPlayer()
 
-	-- Stare detection countdown for hunters
-	if IsValid(ply) and ply:Alive() and ply:Team() ~= TEAM_PROP then
-		local stareTime = ply:GetNWFloat("stareTime", 0)
-		if stareTime > 0 then
-			local remaining = string.format("%.1f", 2.5 - stareTime)
-			local x = ScrW() / 2
-			local y = ScrH() / 2 + 30
-			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 200, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		end
-	end
-
 	-- Undisguise countdown for props
 	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
 		local crouchTime = ply:GetNWFloat("crouchTime", 0)
@@ -51,31 +40,75 @@ function GM:HUDPaint()
 			local remaining = string.format("%.1f", 3 - crouchTime)
 			local x = ScrW() / 2
 			local y = ScrH() / 2 + 30
-			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 100, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			PHUI.Text(remaining .. "s", 26, x, y, Color(255, 110, 110), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 
--- Fake prop placement countdown
+	-- Fake prop placement countdown
 	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
 		local useTime = ply:GetNWFloat("useHoldTime", 0)
 		if useTime > 0 then
 			local remaining = string.format("%.1f", 2 - useTime)
 			local x = ScrW() / 2
 			local y = ScrH() / 2 + 60
-			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(100, 255, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			PHUI.Text(remaining .. "s", 26, x, y, PHUI.Colors.Blue, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
-end
 
-local helpKeysProps = {
-	{"attack", "Disguise as prop"},
-	{"menu_context", "Lock prop rotation"},
-	{"gm_showspare1", "Taunt"}
-}
+	-- Abilities and actions, right side a bit below mid height (the ammo HUD is at the bottom).
+	-- Yellow = available (with its key), grey = cooldown. {name, networked cooldown end, key binding, held key, color}
+	if IsValid(ply) and ply:Alive() and !ply:GetRemoteViewTarget() and (self:GetGameState() == ROUND_HIDE or self:GetGameState() == ROUND_SEEK) then
+		local abilities = {}
+		if ply:IsHunter() and self:GetGameState() == ROUND_SEEK then
+			abilities = {
+				{"PING", "pingCooldownEnd", "menu_context", false},
+				{"SHOCKWAVE", "shockwaveCooldownEnd", "speed", false}
+			}
+		elseif ply:IsProp() then
+			local disguised = ply:IsDisguised()
+			if disguised then
+				table.insert(abilities, {"FAKE PROP", "fakePropCooldownEnd", "speed", true})
+				table.insert(abilities, {"UNDISGUISE", nil, "duck", true})
+			end
+			table.insert(abilities, {"REMOVE OBJECT", "removeCooldownEnd", "reload", true})
+			if disguised then
+				if ply:DisguiseRotationLocked() then
+					table.insert(abilities, {"ROTATION LOCKED", nil, "menu_context", false, team.GetColor(TEAM_PROP)})
+				else
+					table.insert(abilities, {"LOCK ROTATION", nil, "menu_context", false})
+				end
+			end
+			table.insert(abilities, {"TAUNT", nil, "gm_showspare1", false})
+			table.insert(abilities, {"WATCH ALLY", nil, "gm_showspare2", false})
+		end
 
-local function keyName(str)
-	local key = input.LookupBinding(str)
-	return key && key:upper() || "UNBOUND"
+		local lineH = PHUI.FontHeight(17) + PHUI.Scale(6)
+		for i, ability in ipairs(abilities) do
+			local left = ability[2] and ply:GetNWFloat(ability[2], 0) - CurTime() or 0
+			local txt, col
+			if left > 0 then
+				txt, col = ability[1] .. " " .. math.ceil(left) .. "s", PHUI.Colors.Muted
+			else
+				local key = input.LookupBinding(ability[3])
+				key = key and key:upper() or "UNBOUND"
+				if ability[4] then key = "HOLD " .. key end
+				txt, col = ability[1] .. " [" .. key .. "]", ability[5] or PHUI.Colors.Gold
+			end
+
+			PHUI.Text(txt, 17, ScrW() - PHUI.Scale(24), ScrH() * 0.6 + (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+		end
+	end
+
+	-- Remove object countdown
+	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
+		local removeTime = ply:GetNWFloat("removeHoldTime", 0)
+		if removeTime > 0 then
+			local remaining = string.format("%.1f", 2 - removeTime)
+			local x = ScrW() / 2
+			local y = ScrH() / 2 + 90
+			PHUI.Text(remaining .. "s", 26, x, y, PHUI.Colors.Gold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		end
+	end
 end
 
 function GM:DrawGameHUD()
@@ -88,7 +121,7 @@ function GM:DrawGameHUD()
 
 	if ply != LocalPlayer() then
 		local col = team.GetColor(ply:Team())
-		draw.ShadowText(ply:Nick(), "RobotoHUD-30", ScrW() / 2, ScrH() - 4, col, 1, 4)
+		PHUI.Text(ply:Nick(), 40, ScrW() / 2, ScrH() - PHUI.Scale(24), col, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
 	end
 
 	local tr = ply:GetEyeTraceNoCursor()
@@ -107,141 +140,79 @@ function GM:DrawGameHUD()
 			local name = self.LastLooked:Nick() || "error"
 			local col = table.Copy(team.GetColor(self.LastLooked:Team()))
 			col.a = (1 - (CurTime() - self.LookedFade) / 2) * 255
-			draw.ShadowText(name, "RobotoHUD-20", ScrW() / 2, ScrH() / 2 + 80, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, Color(0, 0, 0, col.a))
-		end
-	end
-
-	local help
-	if LocalPlayer():Alive() then
-		if LocalPlayer():IsProp() then
-			if self:GetGameState() == ROUND_HIDE || (self:GetGameState() == ROUND_SEEK && !LocalPlayer():IsDisguised()) then
-				help = helpKeysProps
-			end
-		end
-	end
-
-	if help then
-		local fh = draw.GetFontHeight("RobotoHUD-L15")
-		local h = #help * fh
-		local x = 20
-		local y = ScrH() / 2 - h / 2
-		local i = 0
-		local tw = 0
-		for k, t in pairs(help) do
-			surface.SetFont("RobotoHUD-15")
-			local name = keyName(t[1])
-			local w = surface.GetTextSize(name)
-			tw = math.max(tw, w)
-		end
-
-		for k, t in pairs(help) do
-			surface.SetFont("RobotoHUD-15")
-			local name = keyName(t[1])
-			draw.ShadowText(name, "RobotoHUD-15", x + tw / 2, y + i * fh, color_white, 1, 0)
-			draw.ShadowText(t[2], "RobotoHUD-L15", x + tw + 10, y + i * fh, color_white, 0, 0)
-			i = i + 1
+			PHUI.Text(name, 26, ScrW() / 2, ScrH() / 2 + PHUI.Scale(80), col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 end
 
-local polyTex = surface.GetTextureID("VGUI/white.vmt")
+-- Health (bottom left) and ammo (bottom right): just a small label and the number,
+-- in the UI kit style. Replaces the default HUD (whose translated labels overflowed).
+local LOW_HEALTH = 25
+local COLOR_LOW = Color(255, 90, 90)
 
-local function drawPoly(x, y, w, h, percent)
-	local points = 40
-	if percent > 0.5 then
-		local vertexes = {}
-		local hpoints = points / 2
-		local base = math.pi * 1.5
-		local mul = 1 / hpoints * math.pi
-		for i = (1 - percent) * 2 * hpoints, hpoints do
-			table.insert(vertexes, {x = x + w / 2 + math.cos(i * mul + base) * w / 2, y = y + h / 2 + math.sin(i * mul + base) * h / 2})
-		end
+local VALUE_SIZE, EXTRA_SIZE, LABEL_SIZE = 40, 21, 15
 
-		table.insert(vertexes, {x = x + w / 2, y = y + h})
-		table.insert(vertexes, {x = x + w / 2, y = y + h / 2})
+local function drawCorner(label, value, extra, col, x, alignX)
+	local C = PHUI.Colors
+	local margin = PHUI.Scale(24)
+	local y = ScrH() - margin
+	local valueH = PHUI.FontHeight(VALUE_SIZE)
 
-		surface.SetTexture(polyTex)
-		surface.DrawPoly(vertexes)
+	-- value, with the smaller "/ reserve" next to it
+	local extraW = 0
+	if extra then
+		extraW = PHUI.TextSize(extra, EXTRA_SIZE) + PHUI.Scale(8)
+		local ex = alignX == TEXT_ALIGN_RIGHT && x || x + PHUI.TextSize(value, VALUE_SIZE) + PHUI.Scale(8)
+		PHUI.Text(extra, EXTRA_SIZE, ex, y - PHUI.Scale(3), C.Muted, alignX == TEXT_ALIGN_RIGHT && TEXT_ALIGN_RIGHT || TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
 	end
 
-	local vertexes = {}
-	local hpoints = points / 2
-	local base = math.pi * 0.5
-	local mul = 1 / hpoints * math.pi
-	local p = 0
-	if percent < 0.5 then
-		p = (1 - percent * 2)
-	end
-
-	for i = p * hpoints, hpoints do
-		table.insert(vertexes, {x = x + w / 2 + math.cos(i * mul + base) * w / 2, y = y + h / 2 + math.sin(i * mul + base) * h / 2})
-	end
-	table.insert(vertexes, {x = x + w / 2, y = y})
-	table.insert(vertexes, {x = x + w / 2, y = y + h / 2})
-
-	surface.SetTexture(polyTex)
-	surface.DrawPoly(vertexes)
+	local vx = alignX == TEXT_ALIGN_RIGHT && x - extraW || x
+	PHUI.Text(value, VALUE_SIZE, vx, y, col, alignX, TEXT_ALIGN_BOTTOM)
+	PHUI.Text(label, LABEL_SIZE, x, y - valueH, C.Muted, alignX, TEXT_ALIGN_BOTTOM)
 end
 
 function GM:DrawHealth(ply)
-	local x = 20
-	local w, h = math.ceil(ScrW() * 0.09), 80
-	h = w
-	local y = ScrH() - 20 - h
-	local ps = 0.05
+	local margin = PHUI.Scale(24)
 
-	surface.SetDrawColor(50, 50, 50, 180)
-	drawPoly(x, y, w, h, 1)
+	-- health
+	local health = math.max(0, math.Round(ply:Health()))
+	local col = team.GetColor(ply:Team())
+	if health <= LOW_HEALTH then
+		-- low health: red, gently pulsing
+		col = ColorAlpha(COLOR_LOW, 170 + 85 * math.abs(math.sin(CurTime() * 3)))
+	end
+	drawCorner("HEALTH", health, nil, col, margin, TEXT_ALIGN_LEFT)
 
-	render.ClearStencil()
-	render.SetStencilEnable(true)
-	render.SetStencilFailOperation(STENCILOPERATION_KEEP)
-	render.SetStencilZFailOperation(STENCILOPERATION_KEEP)
-	render.SetStencilPassOperation(STENCILOPERATION_REPLACE)
-	render.SetStencilCompareFunction(STENCILCOMPARISONFUNCTION_ALWAYS)
-	render.SetStencilWriteMask(1)
-	render.SetStencilTestMask(1)
-	render.SetStencilReferenceValue(1)
-	render.SetBlend(0)
-	render.OverrideDepthEnable(true, false)
+	-- ammo, only for weapons that use some
+	local wep = ply:GetActiveWeapon()
+	if !IsValid(wep) || !ply:Alive() then return end
 
-	surface.SetDrawColor(26, 120, 245, 1)
-	drawPoly(x + w * ps, y + h * ps, w * (1 - 2 * ps), h * (1 - 2 * ps), 1)
+	local ammoType = wep:GetPrimaryAmmoType()
+	if ammoType < 0 then return end
 
-	render.SetStencilEnable(true)
-	render.SetStencilCompareFunction(STENCILCOMPARISONFUNCTION_EQUAL)
-	render.SetStencilPassOperation(STENCILOPERATION_REPLACE)
-	render.SetStencilReferenceValue(1)
+	local clip = wep:Clip1()
+	local reserve = ply:GetAmmoCount(ammoType)
+	local x = ScrW() - margin
+	if clip >= 0 then
+		drawCorner("AMMO", clip, "/ " .. reserve, clip == 0 && COLOR_LOW || PHUI.Colors.Text, x, TEXT_ALIGN_RIGHT)
+	else
+		-- weapons without a clip (grenades...): just the count
+		drawCorner("AMMO", reserve, nil, PHUI.Colors.Text, x, TEXT_ALIGN_RIGHT)
+	end
 
-	local health = ply:Health()
-	local maxhealth = math.max(health, ply:GetHMaxHealth())
-	local nh = math.Round((h - ps * 2) * math.Clamp(health / maxhealth, 0, 1))
-	local tcol = table.Copy(team.GetColor(ply:Team()))
-	tcol.a = 150
-	surface.SetDrawColor(tcol)
-	surface.DrawRect(x, y + h - ps - nh, w, nh)
-
-	draw.ShadowText(math.Round(health) .. "", "RobotoHUD-25", x + w / 2, y + h / 2, color_white, 1, 1)
-
-	render.SetStencilEnable(false)
-	render.SetStencilWriteMask(0)
-	render.SetStencilReferenceValue(0)
-	render.SetStencilTestMask(0)
-	render.SetStencilEnable(false)
-	render.OverrideDepthEnable(false)
-	render.SetBlend(1)
-
-	cam.IgnoreZ(false)
-
-	if ply:IsDisguised() && ply:DisguiseRotationLocked() then
-		local fg = draw.GetFontHeight("RobotoHUD-15")
-		draw.ShadowText("ROTATION", "RobotoHUD-15", x + w + 20, y + h / 2 - fg / 2, color_white, 0, 1)
-		draw.ShadowText("LOCK", "RobotoHUD-15", x + w + 20, y + h / 2 + fg / 2, color_white, 0, 1)
+	-- secondary ammo (SMG grenades...), above
+	local secType = wep:GetSecondaryAmmoType()
+	local sec = secType >= 0 && ply:GetAmmoCount(secType) || 0
+	if sec > 0 then
+		local y = ScrH() - margin - PHUI.FontHeight(VALUE_SIZE) - PHUI.FontHeight(LABEL_SIZE) - PHUI.Scale(6)
+		PHUI.Text("ALT  " .. sec, 17, x, y, PHUI.Colors.Muted, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
 	end
 end
 
 function GM:HUDShouldDraw(name)
 	if name == "CHudHealth" then return false end
+	if name == "CHudAmmo" then return false end
+	if name == "CHudSecondaryAmmo" then return false end
 	if name == "CHudVoiceStatus" then return false end
 	if name == "CHudVoiceSelfStatus" then return false end
 
@@ -252,21 +223,21 @@ function GM:DrawRoundTimer()
 	if self:GetGameState() == ROUND_WAIT then
 		local time = math.ceil(self.StartWaitTime:GetFloat() - self:GetStateRunningTime())
 		if time > 0 then
-			draw.ShadowText("Waiting for players to join", "RobotoHUD-25", ScrW() / 2, ScrH() / 10 - draw.GetFontHeight("RobotoHUD-40") / 4, color_white, 1, 4)
-			draw.ShadowText("Game starts in " .. tostring(time) .. " second" .. (time > 1 && "s" || ""), "RobotoHUD-15", ScrW() / 2, ScrH() / 10, color_white, 1, 1)
+			PHUI.Text("Waiting for players to join", 40, ScrW() / 2, ScrH() / 10, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			PHUI.Text("Game starts in " .. tostring(time) .. " second" .. (time > 1 && "s" || ""), 24, ScrW() / 2, ScrH() / 10, PHUI.Colors.Muted, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 		else
-			draw.ShadowText("Not enough players to start game", "RobotoHUD-25", ScrW() / 2, ScrH() / 10 - draw.GetFontHeight("RobotoHUD-40") / 4, color_white, 1, 4)
-			draw.ShadowText("Waiting for more players to join", "RobotoHUD-15", ScrW() / 2, ScrH() / 10, color_white, 1, 1)
+			PHUI.Text("Not enough players to start game", 40, ScrW() / 2, ScrH() / 10, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			PHUI.Text("Waiting for more players to join", 24, ScrW() / 2, ScrH() / 10, PHUI.Colors.Muted, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 		end
 	elseif self:GetGameState() == ROUND_HIDE then
 		local time = math.ceil(self.HidingTime:GetInt() - self:GetStateRunningTime())
 		if time > 0 then
-			draw.ShadowText("Hunters will be released in", "RobotoHUD-15", ScrW() / 2, ScrH() / 3 - draw.GetFontHeight("RobotoHUD-40") / 2, color_white, 1, 4)
-			draw.ShadowText(time, "RobotoHUD-40", ScrW() / 2, ScrH() / 3, color_white, 1, 1)
+			PHUI.Text("Hunters will be released in", 24, ScrW() / 2, ScrH() / 3 - PHUI.FontHeight(64) / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			PHUI.Text(time, 64, ScrW() / 2, ScrH() / 3, PHUI.Colors.Gold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	elseif self:GetGameState() == ROUND_SEEK then
 		if self:GetStateRunningTime() < 2 then
-			draw.ShadowText("GO!", "RobotoHUD-50", ScrW() / 2, ScrH() / 3, color_white, 1, 1)
+			PHUI.Text("GO!", 84, ScrW() / 2, ScrH() / 3, PHUI.Colors.Gold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
 		local settings = self:GetRoundSettings()
@@ -276,9 +247,9 @@ function GM:DrawRoundTimer()
 		local s = math.floor(time % 60)
 		m = tostring(m)
 		s = s < 10 && "0" .. s || tostring(s)
-		local fh = draw.GetFontHeight("RobotoHUD-L15") * 1
-		draw.ShadowText("Props win in", "RobotoHUD-L15", ScrW() / 2, 20, color_white, 1, 3)
-		draw.ShadowText(m .. ":" .. s, "RobotoHUD-20", ScrW() / 2, fh + 20, color_white, 1, 3)
+		local top = PHUI.Scale(20)
+		PHUI.Text("Props win in", 20, ScrW() / 2, top, PHUI.Colors.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+		PHUI.Text(m .. ":" .. s, 36, ScrW() / 2, top + PHUI.FontHeight(20), PHUI.Colors.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 	end
 end
 
@@ -291,34 +262,6 @@ function GM:PreDrawHUD()
 		end
 	end
 end
-
-hook.Add("PreDrawOpaqueRenderables", "StareOutline", function()
-	local ply = LocalPlayer()
-	if not IsValid(ply) or not ply:Alive() then return end
-	if ply:Team() == TEAM_PROP then return end
-
-	local stareTime = ply:GetNWFloat("stareTime", 0)
-	if stareTime <= 0 then return end
-
-	local tr = ply:GetEyeTraceNoCursor()
-	local ent = tr.Entity
-	if not IsValid(ent) then return end
-
-	ent:SetRenderMode(RENDERMODE_TRANSCOLOR)
-	ent:SetColor(Color(100, 180, 255, 255))
-end)
-
-hook.Add("PostDrawOpaqueRenderables", "StareOutlineReset", function()
-	local ply = LocalPlayer()
-	if not IsValid(ply) then return end
-
-	local tr = ply:GetEyeTraceNoCursor()
-	local ent = tr.Entity
-	if not IsValid(ent) then return end
-
-	ent:SetRenderMode(RENDERMODE_NORMAL)
-	ent:SetColor(Color(255, 255, 255, 255))
-end)
 
 hook.Add("HUDPaint", "FakePropIndicator", function()
 	local ply = LocalPlayer()
@@ -349,3 +292,4 @@ hook.Add("HUDPaint", "FakePropIndicator", function()
 		draw.SimpleText("+", "DermaLarge", screenPos.x, screenPos.y, Color(100, 255, 100, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 end)
+

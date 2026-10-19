@@ -1,5 +1,4 @@
 AddCSLuaFile("shared.lua")
-AddCSLuaFile("cl_player.lua")
 
 local rootFolder = (GM || GAMEMODE).Folder:sub(11) .. "/gamemode/"
 
@@ -14,6 +13,9 @@ end
 util.AddNetworkString("clientIPE")
 util.AddNetworkString("ph_openhelpmenu")
 util.AddNetworkString("player_model_sex")
+
+resource.AddFile("resource/fonts/LilitaOne-Regular.ttf")
+resource.AddFile("materials/prophunt_rush/logo.png")
 
 include("sv_chatmsg.lua")
 include("shared.lua")
@@ -32,6 +34,8 @@ include("sv_taunt.lua")
 include("sv_mapvote.lua")
 include("sv_bannedmodels.lua")
 include("sv_version.lua")
+include("sh_remoteview.lua")
+include("sv_remoteview.lua")
 include("sh_init.lua")
 
 

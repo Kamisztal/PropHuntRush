@@ -3,6 +3,7 @@ include("cl_fixplayercolor.lua")
 include("cl_ragdoll.lua")
 include("cl_chatmsg.lua")
 include("cl_rounds.lua")
+include("cl_ui.lua")
 include("cl_hud.lua")
 include("cl_scoreboard.lua")
 include("cl_spectate.lua")
@@ -16,8 +17,9 @@ include("cl_endroundboard.lua")
 include("cl_mapvote.lua")
 include("cl_bannedmodels.lua")
 include("cl_aimlaser.lua")
+include("sh_remoteview.lua")
+include("cl_remoteview.lua")
 include("sh_init.lua")
-include("cl_player.lua")
 
 function GM:InitPostEntity()
 	net.Start("clientIPE")
@@ -36,21 +38,9 @@ function GM:PostDrawViewModel(vm, ply, weapon)
 	end
 end
 
-function GM:RenderScene(origin, angles, fov)
-	local client = LocalPlayer()
-	if IsValid(client) then
-		local wep = client:GetActiveWeapon()
-		if IsValid(wep) && wep.PostDrawTranslucentRenderables then
-			local errored, retval = pcall(wep.PostDrawTranslucentRenderables, wep)
-			if !errored then
-				print(retval)
-			end
-		end
-	end
-end
-
 function GM:PreDrawHalos()
 	self:RenderDisguiseHalo()
+	self:RenderTeammateHalos()
 end
 
 local function lerp(from, to, step)
@@ -63,6 +53,14 @@ end
 
 local camDis, camHeight = 0, 0
 function GM:CalcView(ply, pos, angles, fov)
+	-- remote view (F4): the camera follows the watched teammate's point of view
+	local watched = ply:Alive() && ply:GetRemoteViewTarget()
+	if watched then
+		ply = watched
+		pos = watched:EyePos()
+		angles = watched:EyeAngles()
+	end
+
 	if self:IsCSpectating() && IsValid(self:GetCSpectatee()) then
 		ply = self:GetCSpectatee()
 	end
@@ -82,7 +80,7 @@ function GM:CalcView(ply, pos, angles, fov)
 				reach = GetConVar("ph_props_camdistance_min"):GetInt() 
 			end
 			
-			reach = reach * GetConVar("ph_props_camdistance_mult"):GetInt()
+			reach = reach * GetConVar("ph_props_camdistance_mult"):GetFloat()
 			
 			if reach >= GetConVar("ph_props_camdistance_max"):GetInt() then
 				reach = GetConVar("ph_props_camdistance_max"):GetInt()
@@ -98,7 +96,7 @@ function GM:CalcView(ply, pos, angles, fov)
 			local a = 3
 			trace.mins = Vector(math.max(-a, mins.x), math.max(-a, mins.y), math.max(-a, mins.z))
 			trace.maxs = Vector(math.min(a, maxs.x), math.min(a, maxs.y), math.min(a, maxs.z))
-			tr = util.TraceHull(trace)
+			local tr = util.TraceHull(trace)
 			camDis = lerp(camDis, (tr.HitPos - trace.start):Length(), FrameTime() * 300)
 			camHeight = lerp(camHeight, (ply:GetPropEyePos() - ply:GetPos()).z, FrameTime() * 300)
 			local camPos = trace.start * 1
@@ -126,9 +124,16 @@ function GM:CalcView(ply, pos, angles, fov)
 
 		return { origin=pos, angles=angles, drawviewer=true }
 	end
+
+	-- remote view in first person (our own body is elsewhere, so it is drawn)
+	if watched then
+		return {origin = pos, angles = angles, fov = fov, drawviewer = true}
+	end
 end
 
 function GM:ShouldDrawLocalPlayer(ply)
+	if ply:GetRemoteViewTarget() then return true end
+
 	if ply:IsPlayer() && GetConVar("ph_props_undisguised_thirdperson"):GetBool() && ply:Team() == TEAM_PROP then
 		return true
 	end
@@ -150,15 +155,11 @@ function GM:RenderScene()
 	self:RenderDisguises()
 end
 
-function GM:EntityRemoved(ent)
-	if IsValid(ent.PropMod) then
-		ent.PropMod:Remove()
-	end
-end
-
 concommand.Add("+menu_context", function()
 	if (GAMEMODE:GetGameState() == ROUND_POST && !timer.Exists("ph_timer_show_results_delay")) || GAMEMODE:GetGameState() == ROUND_MAPVOTE then
 		GAMEMODE:ToggleEndRoundMenuVisibility()
+	elseif LocalPlayer():IsHunter() then
+		RunConsoleCommand("ph_hunter_ping")
 	else
 		RunConsoleCommand("ph_lockrotation")
 	end

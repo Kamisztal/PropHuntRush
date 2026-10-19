@@ -223,6 +223,8 @@ function GM:NetworkMapVotes(ply)
 end
 
 concommand.Add("ph_votemap", function(ply, com, args)
+	if !IsValid(ply) then return end
+
 	if GAMEMODE.MapVoting then
 		if #args < 1 then
 			return
@@ -245,4 +247,3 @@ concommand.Add("ph_votemap", function(ply, com, args)
 		GAMEMODE:NetworkMapVotes()
 	end
 end)
-
