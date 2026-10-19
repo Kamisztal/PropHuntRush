@@ -248,7 +248,7 @@ local function loadModels(rootFolder)
 
 		local f = CompileFile(filePath)
 		if !f then
-			return
+			continue
 		end
 
 		setfenv(f, tempG)
@@ -266,7 +266,9 @@ end
 
 function GM:LoadModels()
 	loadModels((GM || GAMEMODE).Folder:sub(11) .. "/gamemode/models/")
-	loadModels("prophunt_rush/models/") -- custom models from servers: lua/prophunt_rush/models/
+	-- custom models from servers: lua/prophunt_rush/models/ (and lua/ultimateph/models/, from before the rename)
+	loadModels("prophunt_rush/models/")
+	loadModels("ultimateph/models/")
 end
 
 GM:LoadModels()

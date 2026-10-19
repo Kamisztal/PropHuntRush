@@ -231,7 +231,6 @@ function GM:EndRoundMapVote()
 		end
 
 		function but:DoClick()
-			surface.PlaySound("ui/buttonclick.wav")
 			RunConsoleCommand("ph_votemap", map)
 		end
 

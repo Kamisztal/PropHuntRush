@@ -68,6 +68,10 @@ function TauntAllowedForPlayer(ply, tauntTable)
 	return PlayerModelTauntAllowed(ply, tauntTable.allowedModels)
 end
 
+-- true while the server's own taunts (lua/prophunt_rush/taunts/) are loading:
+-- they also go in the "custom" category, shown first in the taunt menu
+local loadingCustom = false
+
 -- display name, table of sound files, team (name or id), sex (nil for both), table of category ids, [duration in seconds]
 local function addTaunt(name, snd, pteam, sex, cats, duration, allowedModels)
 	if !name || type(name) != "string" then return end
@@ -121,6 +125,13 @@ local function addTaunt(name, snd, pteam, sex, cats, duration, allowedModels)
 		t.soundDurationOverride = tonumber(duration)
 	end
 
+	if loadingCustom then
+		t.custom = true
+		cats = cats || {}
+		if !table.HasValue(cats, "custom") then table.insert(cats, "custom") end
+		t.categories = cats
+	end
+
 	table.insert(Taunts, t)
 	if cats then
 		for k, cat in pairs(cats) do
@@ -139,7 +150,7 @@ meta.__index = _G
 meta.__newindex = _G
 setmetatable(tempG, meta)
 
-local function loadTaunts(rootFolder)
+local function loadTaunts(rootFolder, custom)
 	local files = file.Find(rootFolder .. "*.lua", "LUA")
 	for k, v in pairs(files) do
 		local filePath = rootFolder .. v
@@ -147,11 +158,13 @@ local function loadTaunts(rootFolder)
 
 		local f = CompileFile(filePath)
 		if !f then
-			return
+			continue
 		end
 
 		setfenv(f, tempG)
+		loadingCustom = custom
 		local b, err = pcall(f)
+		loadingCustom = false
 
 		local s = SERVER && "Server" || "Client"
 		local c = SERVER && 90 || 0
@@ -165,7 +178,10 @@ end
 
 function GM:LoadTaunts()
 	loadTaunts((GM || GAMEMODE).Folder:sub(11) .. "/gamemode/taunts/")
-	loadTaunts("prophunt_rush/taunts/") -- custom taunts from servers: lua/prophunt_rush/taunts/
+	-- custom taunts from servers: lua/prophunt_rush/taunts/
+	-- (lua/ultimateph/taunts/ is the folder from before the rename, still loaded)
+	loadTaunts("prophunt_rush/taunts/", true)
+	loadTaunts("ultimateph/taunts/", true)
 end
 
 GM:LoadTaunts()

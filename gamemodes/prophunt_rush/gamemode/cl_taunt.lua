@@ -65,7 +65,6 @@ local function fillList(mlist, taunts, cat)
 		end
 
 		function row:DoClick()
-			surface.PlaySound("ui/buttonclick.wav")
 			playTaunt("ph_taunt", t.sound[math.random(#t.sound)])
 		end
 
@@ -73,11 +72,11 @@ local function fillList(mlist, taunts, cat)
 	end
 end
 
-local function addCat(clist, name, taunts, mlist)
+local function addCat(clist, name, taunts, mlist, col)
 	local dname = name:lower():gsub("[_]", " ")
 	dname = dname:sub(1, 1):upper() .. dname:sub(2)
 
-	local but = PHUI.Button(nil, dname, accentColor(), function()
+	local but = PHUI.Button(nil, dname, col || accentColor(), function()
 		fillList(mlist, taunts, name)
 	end)
 	but.CatName = name
@@ -86,10 +85,30 @@ local function addCat(clist, name, taunts, mlist)
 	return but
 end
 
+local function countAllowed(taunts)
+	local count = 0
+	for _, t in pairs(taunts) do
+		if TauntAllowedForPlayer(LocalPlayer(), t) then
+			count = count + 1
+		end
+	end
+
+	return count
+end
+
 local function fillCats(clist, mlist)
 	clist:Clear()
 	addCat(clist, "all", Taunts, mlist)
+
+	-- the server's own sounds first, in gold
+	local custom = TauntCategories["custom"]
+	if custom && countAllowed(custom) > 0 then
+		addCat(clist, "custom", custom, mlist, C.Gold)
+	end
+
 	for name, taunts in SortedPairs(TauntCategories) do
+		if name == "custom" then continue end
+
 		local count = 0
 		for _, t in pairs(taunts) do
 			if TauntAllowedForPlayer(LocalPlayer(), t) then

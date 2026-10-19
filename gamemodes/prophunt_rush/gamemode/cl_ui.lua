@@ -158,7 +158,6 @@ function PHUI.Button(parent, label, col, onClick, size)
 	end
 
 	function but:DoClick()
-		surface.PlaySound("ui/buttonclick.wav")
 		if onClick then onClick(self) end
 	end
 
@@ -226,7 +225,6 @@ function PHUI.Frame(w, h, title, opts)
 			PHUI.Text("X", 20, cw / 2, ch / 2, self:IsHovered() && PHUI.Colors.Text || PHUI.Colors.Muted, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 		function close:DoClick()
-			surface.PlaySound("ui/buttonclick.wav")
 			frame:Close()
 		end
 	end

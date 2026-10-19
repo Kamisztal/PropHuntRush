@@ -24,12 +24,16 @@
 - **Menu des taunts (F3) et écran de fin de round / vote de map** refaits dans le même style.
 - Kit d'interface commun (`cl_ui.lua`) : police avec espacement des lettres, couleurs, boutons, fenêtres,
   barres de défilement. Tous les menus partagent la même DA.
+- **Catégorie « Custom » dans le menu des taunts** (en doré, juste après « All ») : regroupe automatiquement
+  les sons ajoutés par le serveur dans `lua/prophunt_rush/taunts/`.
 
 ### Changement important pour les serveurs
 - Le gamemode s'appelle maintenant `prophunt_rush` (avant : `ultimateph`).
   Les serveurs doivent lancer `+gamemode prophunt_rush`.
 - Les réglages serveur sont maintenant dans `data/prophunt_rush/`.
   L'ancien dossier `data/ultimateph/` est encore lu, rien n'est perdu.
+- Les taunts et modèles custom sont maintenant dans `lua/prophunt_rush/taunts/` et `lua/prophunt_rush/models/`.
+  Les anciens dossiers `lua/ultimateph/...` sont encore chargés, rien n'est perdu.
 
 ### Sécurité et plantages
 - Les notifications n'exécutent plus de code fabriqué avec le pseudo des joueurs
