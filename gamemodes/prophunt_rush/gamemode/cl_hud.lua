@@ -40,18 +40,18 @@ function GM:HUDPaint()
 			local remaining = string.format("%.1f", 3 - crouchTime)
 			local x = ScrW() / 2
 			local y = ScrH() / 2 + 30
-			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 100, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			PHUI.Text(remaining .. "s", 26, x, y, Color(255, 110, 110), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 
--- Fake prop placement countdown
+	-- Fake prop placement countdown
 	if IsValid(ply) and ply:Alive() and ply:Team() == TEAM_PROP then
 		local useTime = ply:GetNWFloat("useHoldTime", 0)
 		if useTime > 0 then
 			local remaining = string.format("%.1f", 2 - useTime)
 			local x = ScrW() / 2
 			local y = ScrH() / 2 + 60
-			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(100, 255, 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			PHUI.Text(remaining .. "s", 26, x, y, PHUI.Colors.Blue, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 
@@ -81,20 +81,20 @@ function GM:HUDPaint()
 			table.insert(abilities, {"TAUNT", nil, "gm_showspare1", false})
 		end
 
-		local lineH = draw.GetFontHeight("RobotoHUD-10") + 4
+		local lineH = PHUI.FontHeight(17) + PHUI.Scale(6)
 		for i, ability in ipairs(abilities) do
 			local left = ability[2] and ply:GetNWFloat(ability[2], 0) - CurTime() or 0
 			local txt, col
 			if left > 0 then
-				txt, col = ability[1] .. " " .. math.ceil(left) .. "s", Color(180, 180, 180)
+				txt, col = ability[1] .. " " .. math.ceil(left) .. "s", PHUI.Colors.Muted
 			else
 				local key = input.LookupBinding(ability[3])
 				key = key and key:upper() or "UNBOUND"
 				if ability[4] then key = "HOLD " .. key end
-				txt, col = ability[1] .. " [" .. key .. "]", ability[5] or Color(255, 200, 0)
+				txt, col = ability[1] .. " [" .. key .. "]", ability[5] or PHUI.Colors.Gold
 			end
 
-			draw.ShadowText(txt, "RobotoHUD-10", ScrW() - 20, ScrH() * 0.6 + (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+			PHUI.Text(txt, 17, ScrW() - PHUI.Scale(24), ScrH() * 0.6 + (i - 1) * lineH, col, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 		end
 	end
 
@@ -105,7 +105,7 @@ function GM:HUDPaint()
 			local remaining = string.format("%.1f", 2 - removeTime)
 			local x = ScrW() / 2
 			local y = ScrH() / 2 + 90
-			draw.SimpleText(remaining .. "s", "DermaLarge", x, y, Color(255, 160, 60), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			PHUI.Text(remaining .. "s", 26, x, y, PHUI.Colors.Gold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 end
@@ -120,7 +120,7 @@ function GM:DrawGameHUD()
 
 	if ply != LocalPlayer() then
 		local col = team.GetColor(ply:Team())
-		draw.ShadowText(ply:Nick(), "RobotoHUD-30", ScrW() / 2, ScrH() - 4, col, 1, 4)
+		PHUI.Text(ply:Nick(), 40, ScrW() / 2, ScrH() - PHUI.Scale(24), col, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
 	end
 
 	local tr = ply:GetEyeTraceNoCursor()
@@ -139,7 +139,7 @@ function GM:DrawGameHUD()
 			local name = self.LastLooked:Nick() || "error"
 			local col = table.Copy(team.GetColor(self.LastLooked:Team()))
 			col.a = (1 - (CurTime() - self.LookedFade) / 2) * 255
-			draw.ShadowText(name, "RobotoHUD-20", ScrW() / 2, ScrH() / 2 + 80, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, Color(0, 0, 0, col.a))
+			PHUI.Text(name, 26, ScrW() / 2, ScrH() / 2 + PHUI.Scale(80), col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	end
 end
@@ -222,21 +222,21 @@ function GM:DrawRoundTimer()
 	if self:GetGameState() == ROUND_WAIT then
 		local time = math.ceil(self.StartWaitTime:GetFloat() - self:GetStateRunningTime())
 		if time > 0 then
-			draw.ShadowText("Waiting for players to join", "RobotoHUD-25", ScrW() / 2, ScrH() / 10 - draw.GetFontHeight("RobotoHUD-40") / 4, color_white, 1, 4)
-			draw.ShadowText("Game starts in " .. tostring(time) .. " second" .. (time > 1 && "s" || ""), "RobotoHUD-15", ScrW() / 2, ScrH() / 10, color_white, 1, 1)
+			PHUI.Text("Waiting for players to join", 40, ScrW() / 2, ScrH() / 10, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			PHUI.Text("Game starts in " .. tostring(time) .. " second" .. (time > 1 && "s" || ""), 24, ScrW() / 2, ScrH() / 10, PHUI.Colors.Muted, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 		else
-			draw.ShadowText("Not enough players to start game", "RobotoHUD-25", ScrW() / 2, ScrH() / 10 - draw.GetFontHeight("RobotoHUD-40") / 4, color_white, 1, 4)
-			draw.ShadowText("Waiting for more players to join", "RobotoHUD-15", ScrW() / 2, ScrH() / 10, color_white, 1, 1)
+			PHUI.Text("Not enough players to start game", 40, ScrW() / 2, ScrH() / 10, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			PHUI.Text("Waiting for more players to join", 24, ScrW() / 2, ScrH() / 10, PHUI.Colors.Muted, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 		end
 	elseif self:GetGameState() == ROUND_HIDE then
 		local time = math.ceil(self.HidingTime:GetInt() - self:GetStateRunningTime())
 		if time > 0 then
-			draw.ShadowText("Hunters will be released in", "RobotoHUD-15", ScrW() / 2, ScrH() / 3 - draw.GetFontHeight("RobotoHUD-40") / 2, color_white, 1, 4)
-			draw.ShadowText(time, "RobotoHUD-40", ScrW() / 2, ScrH() / 3, color_white, 1, 1)
+			PHUI.Text("Hunters will be released in", 24, ScrW() / 2, ScrH() / 3 - PHUI.FontHeight(64) / 2, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_BOTTOM)
+			PHUI.Text(time, 64, ScrW() / 2, ScrH() / 3, PHUI.Colors.Gold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 	elseif self:GetGameState() == ROUND_SEEK then
 		if self:GetStateRunningTime() < 2 then
-			draw.ShadowText("GO!", "RobotoHUD-50", ScrW() / 2, ScrH() / 3, color_white, 1, 1)
+			PHUI.Text("GO!", 84, ScrW() / 2, ScrH() / 3, PHUI.Colors.Gold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		end
 
 		local settings = self:GetRoundSettings()
@@ -246,9 +246,9 @@ function GM:DrawRoundTimer()
 		local s = math.floor(time % 60)
 		m = tostring(m)
 		s = s < 10 && "0" .. s || tostring(s)
-		local fh = draw.GetFontHeight("RobotoHUD-L15") * 1
-		draw.ShadowText("Props win in", "RobotoHUD-L15", ScrW() / 2, 20, color_white, 1, 3)
-		draw.ShadowText(m .. ":" .. s, "RobotoHUD-20", ScrW() / 2, fh + 20, color_white, 1, 3)
+		local top = PHUI.Scale(20)
+		PHUI.Text("Props win in", 20, ScrW() / 2, top, PHUI.Colors.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
+		PHUI.Text(m .. ":" .. s, 36, ScrW() / 2, top + PHUI.FontHeight(20), PHUI.Colors.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 	end
 end
 

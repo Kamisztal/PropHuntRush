@@ -23,6 +23,9 @@
 - Police **Lilita One** (licence libre SIL OFL) ajoutée à l'addon pour l'interface.
 - **Nouveau HUD des PV et des munitions** : petits chiffres dans les coins avec une étiquette (HEALTH / AMMO),
   PV à la couleur de l'équipe, en rouge clignotant sous 25. Remplace le HUD du jeu, dont « MUNITIONS » débordait.
+- **Textes du HUD** (timer, « GO! », capacités, comptes à rebours, noms des joueurs) dans la police et les couleurs du mode,
+  aux mêmes positions qu'avant.
+- **Aide (F1) refaite** : sections Props / Hunters / Objectives / Commands, avec les vraies touches du joueur.
 - **Menu des taunts (F3) et écran de fin de round / vote de map** refaits dans le même style.
 - Kit d'interface commun (`cl_ui.lua`) : police avec espacement des lettres, couleurs, boutons, fenêtres,
   barres de défilement. Tous les menus partagent la même DA.
