@@ -21,6 +21,9 @@
   boutons « Join » / « Spectate », profil Steam au clic, crédits en bas.
 - **Couleurs d'équipe** du logo partout : hunters en doré, props en bleu clair.
 - Police **Lilita One** (licence libre SIL OFL) ajoutée à l'addon pour l'interface.
+- **Menu des taunts (F3) et écran de fin de round / vote de map** refaits dans le même style.
+- Kit d'interface commun (`cl_ui.lua`) : police avec espacement des lettres, couleurs, boutons, fenêtres,
+  barres de défilement. Tous les menus partagent la même DA.
 
 ### Changement important pour les serveurs
 - Le gamemode s'appelle maintenant `prophunt_rush` (avant : `ultimateph`).

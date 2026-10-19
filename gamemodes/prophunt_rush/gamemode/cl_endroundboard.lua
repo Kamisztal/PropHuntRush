@@ -1,185 +1,136 @@
+-- End of round menu (results, awards, map vote), built with the UI kit (cl_ui.lua)
+
 local menu
+local C = PHUI.Colors
 
 local function createEndRoundMenu()
-	menu = vgui.Create("DFrame")
-	menu:SetSize(ScrW() * 0.4, ScrH() * 0.6)
-	menu:Center()
-	menu:MakePopup()
+	menu = PHUI.Frame(math.min(ScrW() * 0.42, PHUI.Scale(820)), ScrH() * 0.66, "ROUND RESULTS", {close = true, blur = true})
 	menu:SetMouseInputEnabled(true)
-	menu:SetKeyboardInputEnabled(false)
-	menu:SetDeleteOnClose(false)
-
-	local matBlurScreen = Material("pp/blurscreen")
-	function menu:Paint(w, h)
-		-- Create a blured background to the entire menu. This makes the content easier
-		-- to read against the semi-transparent background.
-		local x, y = self:LocalToScreen(0, 0)
-		local Fraction = 0.4
-
-		surface.SetMaterial(matBlurScreen)
-		surface.SetDrawColor(255, 255, 255, 255)
-
-		for i = 0.33, 1, 0.33 do
-			matBlurScreen:SetFloat("$blur", Fraction * 5 * i)
-			matBlurScreen:Recompute()
-			if render then render.UpdateScreenEffectTexture() end
-			surface.DrawTexturedRect(x * -1, y * -1, ScrW(), ScrH())
-		end
-
-		-- 2 pixel thick black border on the OUTSIDE of the panel
-		-- Temporarily disable clipping so we can draw outside the bounds of menu
-		surface.SetDrawColor(0, 0, 0, 230)
-		DisableClipping(true)
-		surface.DrawOutlinedRect(-1, -1, w + 2, h + 2)
-		surface.DrawOutlinedRect(-2, -2, w + 4, h + 4)
-		DisableClipping(false)
-
-		-- Title bar rectangle (the title bar is always 22 pixels in height)
-		surface.SetDrawColor(40, 40, 40, 230)
-		surface.DrawRect(0, 0, w, 22)
-
-		-- Light grey background on lower area
-		surface.SetDrawColor(60, 60, 60, 230)
-		surface.DrawRect(0, 22, w, h)
-	end
 
 	menu.changeTitle = function(newTitle)
-		menu:SetTitle(newTitle)
+		menu.Title = newTitle
 	end
 
-	-- Results section (this is just a container for winner, awards, and resultsTimeLeft)
+	-- Results section: winner, awards and time left
 	local resultsPanel = vgui.Create("DPanel", menu)
 	resultsPanel:Dock(FILL)
-
-	function resultsPanel:Paint(w, h) end
+	resultsPanel.Paint = nil
 
 	menu.setResultsPanelVisibility = function(isVisible)
 		resultsPanel:SetVisible(isVisible)
 	end
 
-	-- Text label at the top specifying who won
-	local winner = vgui.Create("DLabel", resultsPanel)
+	-- Who won, big and in the team color
+	local winner = vgui.Create("DPanel", resultsPanel)
 	winner:Dock(TOP)
-	winner:SetTall(draw.GetFontHeight("RobotoHUD-30"))
-	winner:SetFont("RobotoHUD-30")
-	winner:SetContentAlignment(5) -- Center
+	winner:SetTall(PHUI.FontHeight(48) + PHUI.Scale(20))
+	winner:DockMargin(0, 0, 0, PHUI.Scale(12))
+	winner.Text = ""
+	winner.Color = C.Text
+
+	function winner:Paint(w, h)
+		PHUI.Box(0, 0, w, h, ColorAlpha(self.Color, 30), PHUI.Scale(12))
+		PHUI.Text(self.Text, 48, w / 2, h / 2, self.Color, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	end
 
 	menu.setWinningTeamText = function(winState)
 		if winState == WIN_NONE then
-			winner:SetText("Round tied")
-			winner:SetColor(Color(150, 150, 150))
+			winner.Text = "ROUND TIED"
+			winner.Color = C.Muted
 		else
-			winner:SetText(team.GetName(winState) .. " win!")
-			winner:SetColor(team.GetColor(winState))
+			winner.Text = string.upper(team.GetName(winState)) .. " WIN!"
+			winner.Color = team.GetColor(winState)
 		end
 	end
 
-	-- Middle area where the player awards are listed
-	local awards = vgui.Create("DScrollPanel", resultsPanel)
-	awards:Dock(FILL)
+	-- Time left until the next round, at the bottom
+	local resultsTimeLeft = vgui.Create("DPanel", resultsPanel)
+	resultsTimeLeft:Dock(BOTTOM)
+	resultsTimeLeft:SetTall(PHUI.FontHeight(18) + PHUI.Scale(10))
+	resultsTimeLeft:DockMargin(0, PHUI.Scale(10), 0, 0)
 
-	function awards:Paint(w, h)
-		-- Add a dark rectangle over the area for the awards to visually separate it from rest of the menu
-		surface.SetDrawColor(20, 20, 20, 150)
-		surface.DrawRect(0, 0, w, h)
+	function resultsTimeLeft:Paint(w, h)
+		if GAMEMODE:GetGameState() == ROUND_POST then
+			local settings = GAMEMODE:GetRoundSettings()
+			local roundTime = settings.NextRoundTime || 30
+			local time = math.max(0, roundTime - GAMEMODE:GetStateRunningTime())
+			PHUI.Text("Next round in " .. math.ceil(time), 18, w, h / 2, C.Muted, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER, true)
+		end
 	end
 
-	local canvas = awards:GetCanvas()
-	canvas:DockPadding(0, 0, 0, 0)
+	-- Player awards
+	local awards = PHUI.StyleScroll(vgui.Create("DScrollPanel", resultsPanel))
+	awards:Dock(FILL)
 
+	local canvas = awards:GetCanvas()
 	function canvas:OnChildAdded(child)
-		-- Awards fill from top to bottom
 		child:Dock(TOP)
-		child:DockMargin(10, 10, 10, 0)
+		child:DockMargin(0, 0, PHUI.Scale(6), PHUI.Scale(8))
 	end
 
 	menu.setPlayerAwards = function(allAwards)
 		awards:Clear()
 
 		for _, award in pairs(allAwards) do
-			local containerPanel = vgui.Create("DPanel")
-			containerPanel:SetTall(draw.GetFontHeight("RobotoHUD-20"))
+			local card = vgui.Create("DPanel")
+			card:SetTall(PHUI.FontHeight(20) + PHUI.FontHeight(15) + PHUI.Scale(24))
 
-			function containerPanel:Paint(w, h)
-				surface.SetDrawColor(50, 50, 50)
-				draw.DrawText(award.name, "RobotoHUD-10", 0, 0, Color(220, 220, 220), 0)
-				draw.DrawText(award.desc, "RobotoHUD-10", 0, draw.GetFontHeight("RobotoHUD-10"), Color(120, 120, 120), 0)
-				draw.DrawText(award.winnerName, "RobotoHUD-15", w, (h / 2) - (draw.GetFontHeight("RobotoHUD-20") / 2), team.GetColor(award.winnerTeam), 2)
+			function card:Paint(w, h)
+				PHUI.Box(0, 0, w, h, C.Panel, PHUI.Scale(10))
+
+				local pad = PHUI.Scale(16)
+				local teamCol = team.GetColor(award.winnerTeam)
+				local winnerW = math.min(PHUI.TextSize(award.winnerName, 22), w * 0.45)
+				local textW = w - pad * 3 - winnerW
+
+				local y = (h - PHUI.FontHeight(20) - PHUI.FontHeight(15) - PHUI.Scale(2)) / 2
+				PHUI.Text(PHUI.Truncate(award.name, 20, textW), 20, pad, y, C.Gold, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+				PHUI.Text(PHUI.Truncate(award.desc, 15, textW), 15, pad, y + PHUI.FontHeight(20) + PHUI.Scale(2), C.Muted, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, true)
+				PHUI.Text(PHUI.Truncate(award.winnerName, 22, w * 0.45), 22, w - pad, h / 2, teamCol, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 			end
 
-			awards:AddItem(containerPanel)
+			awards:AddItem(card)
 		end
 	end
 
-	-- Timer at bottom right showing how long until next round/mapvote
-	local resultsTimeLeft = vgui.Create("DPanel", resultsPanel)
-	resultsTimeLeft:Dock(BOTTOM)
-	resultsTimeLeft:SetTall(draw.GetFontHeight("RobotoHUD-15"))
-
-	function resultsTimeLeft:Paint(w, h)
-		-- "Extend" the dark rectangle from awards:Paint to make a larger seamless rectangle
-		surface.SetDrawColor(20, 20, 20, 150)
-		surface.DrawRect(0, 0, w, h)
-
-		if GAMEMODE:GetGameState() == ROUND_POST then
-			local settings = GAMEMODE:GetRoundSettings()
-			local roundTime = settings.NextRoundTime || 30
-			local time = math.max(0, roundTime - GAMEMODE:GetStateRunningTime())
-			-- TODO: Say "Mapvote in..." if last round
-			draw.DrawText("Next round in " .. math.ceil(time), "RobotoHUD-15", w - 4, 0, Color(150, 150, 150), 2)
-		end
-	end
-
-	-- Map vote section (container for mapList and mapVoteTimeLeft)
+	-- Map vote section
 	local votemapPanel = vgui.Create("DPanel", menu)
 	votemapPanel:Dock(FILL)
-
-	function votemapPanel:Paint(w, h) end
+	votemapPanel.Paint = nil
 
 	menu.setVotemapPanelVisibility = function(isVisible)
 		votemapPanel:SetVisible(isVisible)
 	end
 
-	-- List containing map images, map names, and map votes
-	local mapList = vgui.Create("DScrollPanel", votemapPanel)
-	menu.MapVoteList = mapList
-	mapList:Dock(FILL)
-	mapList:DockMargin(0, 0, 0, 0)
-
-	function mapList:Paint(w, h)
-		surface.SetDrawColor(20, 20, 20, 150)
-		surface.DrawRect(0, 0, w, h)
-	end
-
-	local canvas = mapList:GetCanvas()
-	canvas:DockPadding(20, 0, 20, 0)
-
-	function canvas:OnChildAdded(child)
-		child:Dock(TOP)
-		child:DockMargin(0, 15, 0, 0)
-	end
-
-	-- Text showing time until map vote ends
+	-- Time left in the vote, at the bottom
 	local mapVoteTimeLeft = vgui.Create("DPanel", votemapPanel)
 	mapVoteTimeLeft:Dock(BOTTOM)
-	mapVoteTimeLeft:SetTall(draw.GetFontHeight("RobotoHUD-15"))
+	mapVoteTimeLeft:SetTall(PHUI.FontHeight(18) + PHUI.Scale(10))
+	mapVoteTimeLeft:DockMargin(0, PHUI.Scale(10), 0, 0)
 
 	function mapVoteTimeLeft:Paint(w, h)
-		surface.SetDrawColor(20, 20, 20, 150)
-		surface.DrawRect(0, 0, w, h)
-
 		if GAMEMODE:GetGameState() == ROUND_MAPVOTE then
 			local voteTime = GAMEMODE.MapVoteTime || 30
 			local time = math.max(0, voteTime - GAMEMODE:GetMapVoteRunningTime())
-			draw.SimpleText("Voting ends in " .. math.ceil(time), "RobotoHUD-15", w - 4, 0, Color(150, 150, 150), 2)
+			PHUI.Text("Voting ends in " .. math.ceil(time), 18, w, h / 2, C.Muted, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER, true)
 		end
+	end
+
+	local mapList = PHUI.StyleScroll(vgui.Create("DScrollPanel", votemapPanel))
+	menu.MapVoteList = mapList
+	mapList:Dock(FILL)
+
+	local canvas2 = mapList:GetCanvas()
+	function canvas2:OnChildAdded(child)
+		child:Dock(TOP)
+		child:DockMargin(0, 0, PHUI.Scale(6), PHUI.Scale(8))
 	end
 end
 
 function GM:EndRoundMenuResults(res)
 	self:OpenEndRoundMenu()
 
-	menu.changeTitle("Round Results")
+	menu.changeTitle("ROUND RESULTS")
 	menu.setResultsPanelVisibility(true)
 	menu.setVotemapPanelVisibility(false)
 	menu.Results = res
@@ -187,85 +138,91 @@ function GM:EndRoundMenuResults(res)
 	menu.setWinningTeamText(res.winningTeam)
 end
 
+-- Map thumbnail, from the usual places
+local function findMapThumbnail(map)
+	for _, path in ipairs({"maps/" .. map .. ".png", "maps/thumb/" .. map .. ".png", "materials/maps/" .. map .. ".png"}) do
+		if file.Exists(path, "GAME") then
+			return Material(path, "smooth")
+		end
+	end
+end
+
 function GM:EndRoundMapVote()
 	self:OpenEndRoundMenu()
 
-	menu.changeTitle("Map Vote")
+	menu.changeTitle("MAP VOTE")
 	menu.setResultsPanelVisibility(false)
 	menu.setVotemapPanelVisibility(true)
 	menu.MapVoteList:Clear()
 
-	for k, map in pairs(self.MapList) do
+	for _, map in pairs(self.MapList) do
 		local but = vgui.Create("DButton")
 		but:SetText("")
-		but:SetTall(128)
+		but:SetTall(PHUI.Scale(112))
 
-		local png
-		local path = "maps/" .. map .. ".png"
-		if file.Exists(path, "GAME") then
-			png = Material(path, "noclamp")
-		else
-			local path = "maps/thumb/" .. map .. ".png"
-			if file.Exists(path, "GAME") then
-				png = Material(path, "noclamp")
-			else
-				local path = "materials/maps/" .. map .. ".png"
-				if file.Exists(path, "GAME") then
-					png = Material(path, "noclamp")
-				end
-			end
-		end
+		local png = findMapThumbnail(map)
 
+		-- "ph_hotel_v2" -> "Hotel"
 		local dname = map:gsub("^%a%a%a?_", ""):gsub("_?v[%d%.%-]+$", "")
 		dname = dname:gsub("[_]", " "):gsub("([%a])([%a]+)", function(a, b) return a:upper() .. b end)
-		local z = tonumber(util.CRC(dname):sub(1, 8))
-		local mcol = Color(z % 255, z / 255 % 255, z / 255 / 255 % 255, 50)
-		local gray = Color(150, 150, 150)
 
 		but.VotesScroll = 0
 		but.VotesScrollDir = 1
 
 		function but:Paint(w, h)
-			if self.Hovered then
-				surface.SetDrawColor(50, 50, 50, 50)
-				surface.DrawRect(0, 0, w, h)
-			end
+			local myVote = GAMEMODE.MapVotes[LocalPlayer()] == map
+			PHUI.Box(0, 0, w, h, myVote && ColorAlpha(C.Gold, 45) || (self:IsHovered() && C.Hover || C.Panel), PHUI.Scale(12))
 
-			draw.SimpleText(dname, "RobotoHUD-15", 128 + 20, 20, color_white, 0)
-			local fg = draw.GetFontHeight("RobotoHUD-15")
-			draw.SimpleText(map, "RobotoHUD-L10", 128 + 20, 20 + fg, gray, 0)
+			-- thumbnail
+			local pad = PHUI.Scale(10)
+			local ts = h - pad * 2
 			if png then
 				surface.SetMaterial(png)
 				surface.SetDrawColor(255, 255, 255, 255)
-				surface.DrawTexturedRect(0, 0, 128, 128)
+				surface.DrawTexturedRect(pad, pad, ts, ts)
 			else
-				surface.SetDrawColor(50, 50, 50, 255)
-				surface.DrawRect(0, 0, 128, 128)
-				surface.SetDrawColor(mcol)
-				surface.DrawRect(20, 20, 128 - 40, 128 - 40)
+				PHUI.Box(pad, pad, ts, ts, C.Panel, PHUI.Scale(8))
+				PHUI.Text("?", 40, pad + ts / 2, pad + ts / 2, C.Muted, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			end
 
-			local votes = 0
-			if GAMEMODE.MapVotesByMap[map] then
-				votes = #GAMEMODE.MapVotesByMap[map]
-			end
+			local x = pad * 2 + ts
+			local votersX = w - PHUI.Scale(16)
+			local textW = w * 0.55 - x
 
-			local fg2 = draw.GetFontHeight("RobotoHUD-L10")
+			-- name, map file and votes
+			local y = pad + PHUI.Scale(6)
+			PHUI.Text(PHUI.Truncate(dname, 24, textW), 24, x, y, C.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+			y = y + PHUI.FontHeight(24) + PHUI.Scale(2)
+			PHUI.Text(PHUI.Truncate(map, 15, textW), 15, x, y, C.Muted, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, true)
+
+			local votes = GAMEMODE.MapVotesByMap[map] && #GAMEMODE.MapVotesByMap[map] || 0
 			if votes > 0 then
-				draw.SimpleText(votes .. (votes > 1 && " votes" || " vote"), "RobotoHUD-L10", 128 + 20, 20 + fg + 20 + fg2, color_white, 0)
+				local vtxt = votes .. (votes > 1 && " votes" || " vote")
+				local vw, vh = PHUI.TextSize(vtxt, 16)
+				local py = h - pad - vh - PHUI.Scale(10)
+				PHUI.Box(x, py, vw + PHUI.Scale(20), vh + PHUI.Scale(8), ColorAlpha(C.Gold, 50), PHUI.Scale(8))
+				PHUI.Text(vtxt, 16, x + PHUI.Scale(10), py + PHUI.Scale(4), C.Gold, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, true)
 			end
 
+			-- who voted for this map, scrolling if the list is long
+			local fh = PHUI.FontHeight(15)
+			local lineH = fh + PHUI.Scale(2)
+			local listH = h - pad * 2
 			local i = 0
+			render.SetScissorRect(0, 0, 0, 0, false)
+			local sx, sy = self:LocalToScreen(0, pad)
+			render.SetScissorRect(sx, sy, sx + w, sy + listH, true)
 			for ply, map2 in pairs(GAMEMODE.MapVotes) do
 				if IsValid(ply) && map2 == map then
-					draw.SimpleText(ply:Nick(), "RobotoHUD-L10", w, i * fg2 - self.VotesScroll, gray, 2)
+					PHUI.Text(PHUI.Truncate(ply:Nick(), 15, w * 0.3), 15, votersX, pad + i * lineH - self.VotesScroll, C.Muted, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP, true)
 					i = i + 1
 				end
 			end
+			render.SetScissorRect(0, 0, 0, 0, false)
 
-			if i * fg2 > 128 then
+			if i * lineH > listH then
 				self.VotesScroll = self.VotesScroll + FrameTime() * 14 * self.VotesScrollDir
-				if self.VotesScroll > i * fg2 - 128 then
+				if self.VotesScroll > i * lineH - listH then
 					self.VotesScrollDir = -1
 				elseif self.VotesScroll < 0 then
 					self.VotesScrollDir = 1
@@ -274,6 +231,7 @@ function GM:EndRoundMapVote()
 		end
 
 		function but:DoClick()
+			surface.PlaySound("ui/buttonclick.wav")
 			RunConsoleCommand("ph_votemap", map)
 		end
 
@@ -286,6 +244,7 @@ function GM:OpenEndRoundMenu()
 		createEndRoundMenu()
 	end
 
+	menu.OpenTime = SysTime()
 	menu:SetVisible(true)
 end
 
