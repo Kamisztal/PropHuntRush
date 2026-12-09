@@ -1,61 +1,117 @@
-# Prop Hunt RUSH
+<div align="center">
 
-Gamemode Prop Hunt pour Garry's Mod.
-Steam Workshop : https://steamcommunity.com/sharedfiles/filedetails/?id=3725319521
+<img src="assets/banner.svg" alt="Prop Hunt RUSH" width="100%">
 
-## Contenu du dossier
+<br>
 
-```
-PropHunt RUSH/
-├── addon.json                  infos de l'addon pour le Workshop (titre, type, fichiers ignorés)
-├── README.md                   ce fichier
-├── CHANGELOG.md                ce qui change à chaque version
-└── gamemodes/prophunt_rush/
-    ├── prophunt_rush.txt       nom, version et réglages du gamemode (menu de création de partie)
-    ├── logo.png, icon24.png    images du gamemode
-    ├── entities/               entité de déguisement + effet de fumée
-    └── gamemode/
-        ├── init.lua            point d'entrée serveur
-        ├── cl_init.lua         point d'entrée client
-        ├── shared.lua          constantes partagées (équipes, états de round)
-        ├── sh_init.lua         toutes les ConVars (ph_*)
-        ├── sv_*.lua            code serveur
-        ├── cl_*.lua            code client (HUD, menus...)
-        ├── sh_*.lua            code partagé
-        ├── models/             modèles de joueurs
-        └── taunts/             taunts des props
-```
+### Le Prop Hunt classique, entièrement reconstruit.
 
-Convention GMod : `sv_` = serveur, `cl_` = client, `sh_` = les deux.
+<sub>Nouvelles capacités pour les deux équipes · interface redessinée · plus de 30 bugs corrigés</sub>
 
-## Tester en local
+<br><br>
 
-Ce dossier est relié au dossier `addons` de Garry's Mod (jonction Windows) :
-GMod charge directement ce qui est ici, il n'y a rien à copier.
+[![Steam Workshop](https://img.shields.io/badge/Steam_Workshop-S'abonner-1b2838?style=for-the-badge&logo=steam&logoColor=white)](https://steamcommunity.com/sharedfiles/filedetails/?id=3725319521)
+&nbsp;
+![Version](https://img.shields.io/badge/version-1.0_·_hors_bêta-d4a017?style=for-the-badge)
+&nbsp;
+![Lua](https://img.shields.io/badge/Lua-2C2D72?style=for-the-badge&logo=lua&logoColor=white)
 
-1. Lancer GMod, créer une partie sur une map `ph_` avec le gamemode **Prop Hunt RUSH**.
-2. Ajouter des joueurs factices avec la commande console `bot`.
-3. `ph_endround` termine le round en cours (admin ou `sv_cheats 1`).
-4. Erreurs : rouges = serveur, jaunes = client.
+</div>
 
-## Git
+<br>
 
-- `master` = version publiée sur le Workshop.
-- `v1.0` = la grosse mise à jour en cours. On fusionne dans `master` à la sortie.
+## Pourquoi RUSH
 
-Pour envoyer sur GitHub : GitHub Desktop → File → Add local repository → ce dossier → Push origin.
+Garry's Mod a beau prendre de l'âge, son Prop Hunt reste indémodable : peu de modes égalent le plaisir de se cacher en chaise pendant que ses potes retournent toute la map pour vous trouver.
 
-## Publier sur le Workshop
+**Prop Hunt RUSH** est un fork de *Prop Hunters – Ultimate Edition* de DataNext. Il redonne un coup de frais à ce classique avec de nouvelles mécaniques pour les deux équipes, une interface moderne et une base solide, entièrement reconstruite : chaque ligne de code a été relue et nettoyée.
 
-Avec `gmad` et `gmpublish` (dans `GarrysMod/bin`) :
+<br>
 
-```
-gmad.exe create -folder "C:\Users\ackli\Desktop\PropHunt RUSH" -out prophunt_rush.gma
-gmpublish.exe update -addon prophunt_rush.gma -id 3725319521 -changes "message"
-```
+## 🎭 Props
 
-## Crédits
+| Capacité | Commande | Recharge |
+|---|:-:|:-:|
+| 🗑️ **Suppression d'objet** : fait disparaître un objet de la map. Fini les joueurs qui connaissent chaque map par cœur. Les objets reviennent au round suivant. | Maintenir `Recharger` 2 s | 50 s |
+| 🪤 **Leurre** : pose une copie de votre objet pour tromper les hunters. | Maintenir `Sprint` | 40 s |
+| 👀 **Vue d'un allié** : voyez à travers les yeux d'un coéquipier pour découvrir sa cachette. Votre prop reste immobile, les sons partent toujours de vous, et le moindre dégât vous ramène à votre vue. | `F4` | — |
+| 💨 **Retour en humain** : reprenez votre forme normale. | Maintenir `Accroupi` 3 s | — |
+| 🔦 **Coéquipiers visibles** : vos alliés sont surlignés à travers les murs. | Passif | — |
+| 💀 **Spectateur** : une fois mort, suivez aussi les hunters. | Passif | — |
 
-Prop Hunt RUSH est un fork de **Prop Hunters - Ultimate Edition** (DataNext),
-lui-même basé sur **Prop Hunters** (Mechanical Mind).
-Le système de spawnpoints est adapté de **TTT**, la caméra 3e personne s'inspire de **ulx-commands** (Timmy).
+<br>
+
+## 🔫 Hunters
+
+| Capacité | Commande | Recharge |
+|---|:-:|:-:|
+| 💥 **Onde de choc** : projette les objets devant vous. Les vrais objets volent, les joueurs déguisés ne bougent pas. Repérez celui qui est resté immobile ! *Coûte 10 PV.* | `Sprint` | 30 s |
+| 📡 **Ping** : le prop le plus proche émet un son. | `C` | 50 s |
+| 🔄 **Rotation équitable** : les joueurs qui ont le moins chassé deviennent toujours les prochains hunters. | Automatique | — |
+
+> [!NOTE]
+> La *Stare Detection* de la bêta était trop lente et trop situationnelle. Elle est remplacée par l'Onde de choc et le Ping.
+
+<br>
+
+## 🎨 Interface
+
+Tous les menus et le HUD ont été redessinés aux couleurs de RUSH : **doré** pour les hunters, **bleu** pour les props.
+
+- **Tableau des scores** : map, round, chrono, avatars Steam et statistiques
+- **Menu des taunts**, **écran de fin de round** avec récompenses et **vote de map**
+- **Menu d'aide** accessible avec `F1`
+- **HUD épuré**, qui affiche toutes vos capacités et leurs temps de recharge
+
+<br>
+
+## 🛠️ Corrections et sécurité
+
+<details>
+<summary><b>Plus de 30 corrections</b>, dont une faille de sécurité. Cliquer pour voir le détail.</summary>
+
+<br>
+
+- 🔒 **Faille de sécurité** : un pseudo piégé pouvait exécuter du code chez les autres joueurs
+- 💥 Plusieurs **plantages** (HUD, ragdolls, menus) et un possible **gel du serveur**
+- 🔇 L'option « hunters sourds » coupait en réalité **tous les sons pour tout le monde**
+- 👥 Les spectateurs étaient **forcés dans une équipe** à chaque round
+- ⚙️ Des **réglages qui ne servaient à rien** (vitesse, voix, nombre de hunters…)
+
+</details>
+
+<br>
+
+## 📥 Installation
+
+**Via le Workshop (recommandé)** : abonnez-vous sur la [page Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3725319521), puis sélectionnez *Prop Hunt RUSH* dans la liste des modes de jeu.
+
+**Manuellement** : téléchargez ce dépôt et placez le dossier dans `garrysmod/gamemodes/`.
+
+<br>
+
+## 🔧 Et ensuite ?
+
+Prop Hunt RUSH est **activement maintenu**. Des correctifs suivront cette sortie, et les mécaniques pourront être ajustées, rééquilibrées ou retravaillées selon vos retours.
+
+Un bug ou une idée ? Ouvrez une [issue](../../issues) ou laissez un commentaire sur le Workshop.
+
+<br>
+
+## 🙏 Crédits
+
+Un immense merci à l'équipe de l'Ultimate Edition, ainsi qu'à la Huskles Edition avant elle. Ce fork repose sur leur travail remarquable.
+
+| | |
+|---|---|
+| Mode de jeu original | **Prop Hunters** par Mechanical Mind |
+| Huskles Edition | **Zikaeroh** |
+| Ultimate Edition | **DataNext** |
+| Prop Hunt RUSH | **Gribouillage** · [@Kamisztal](https://github.com/Kamisztal) |
+| Artiste et identité visuelle | **Canardo** |
+
+<br>
+
+<div align="center">
+<sub>Fait avec ❤️ et un peu trop de LUA :<</sub>
+</div>

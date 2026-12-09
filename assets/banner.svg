@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" xmlns:c2pa="http://c2pa.org/manifest">
+  <!--
+    Bannière Prop Hunt RUSH — gamemode Garry's Mod en Lua.
+    Idée : un viseur de hunter balaie la scène, une des caisses
+    a des yeux qui clignent (c'est un joueur déguisé).
+  -->
+
+  <defs>
+    <!-- Fond : brun sombre type entrepôt -> presque noir -->
+    <linearGradient id="fond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#1c1410"/>
+      <stop offset="100%" stop-color="#0a0706"/>
+    </linearGradient>
+
+    <!-- Dégradé du mot RUSH : jaune -> orange -> rouge -->
+    <linearGradient id="feu" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#facc15"/>
+      <stop offset="50%"  stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#ef4444"/>
+    </linearGradient>
+
+    <!-- Bois des caisses -->
+    <linearGradient id="bois" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#a16207"/>
+      <stop offset="100%" stop-color="#713f12"/>
+    </linearGradient>
+
+    <!-- Métal du baril -->
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#7f1d1d"/>
+      <stop offset="50%"  stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+
+    <!-- Bandes "danger" jaune/noir, en motif répété -->
+    <pattern id="danger" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="14" height="28" fill="#facc15"/>
+      <rect x="14" width="14" height="28" fill="#111"/>
+    </pattern>
+
+    <!-- Halo pour le titre -->
+    <filter id="halo" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="flou"/>
+      <feMerge>
+        <feMergeNode in="flou"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Une caisse réutilisable : on la dessine une fois, on la place avec <use> -->
+    <g id="caisse">
+      <rect width="90" height="90" fill="url(#bois)" stroke="#422006" stroke-width="4"/>
+      <rect x="8" y="8" width="74" height="74" fill="none" stroke="#422006" stroke-width="3"/>
+      <line x1="8" y1="8"  x2="82" y2="82" stroke="#422006" stroke-width="5"/>
+      <line x1="82" y1="8" x2="8"  y2="82" stroke="#422006" stroke-width="5"/>
+    </g>
+
+    <!-- Découpe aux coins arrondis : tout ce qui dépasse est masqué -->
+    <clipPath id="cadre">
+      <rect width="1200" height="320" rx="16"/>
+    </clipPath>
+
+    <!-- Usure de peinture : du bruit aléatoire transformé en trous dans un masque -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="3" seed="7"/>
+      <!-- RGB forcé à blanc, alpha = -9*bruit + 6.6 : la plupart des pixels restent opaques, quelques-uns deviennent des trous -->
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -9 6.6"/>
+    </filter>
+    <mask id="use">
+      <rect width="1200" height="320" fill="white" filter="url(#grain)"/>
+    </mask>
+
+    <!-- Bords irréguliers : on déforme légèrement la forme avec du bruit -->
+    <filter id="rugueux" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="turbulence" baseFrequency="0.03" numOctaves="2" seed="2" result="bruit"/>
+      <feDisplacementMap in="SourceGraphic" in2="bruit" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <!-- Effet bombe : un léger nuage flou sous les lettres -->
+    <filter id="bombe" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+
+    <style>
+      .titre { font-family: Impact, 'Arial Black', 'DejaVu Sans', sans-serif; font-weight: 900; }
+      .mono  { font-family: 'DejaVu Sans Mono', Consolas, monospace; }
+      .tag   { fill: #fde68a; font-size: 14px; }
+
+      /* Le viseur fait des allers-retours au-dessus des props */
+      @keyframes balaye {
+        0%, 100% { transform: translate(0px, 0px) }
+        35%      { transform: translate(-150px, 15px) }
+        65%      { transform: translate(-40px, -10px) }
+      }
+      .viseur { animation: balaye 6s ease-in-out infinite; }
+
+      /* Les yeux du prop déguisé : ouverts presque tout le temps, clignent brièvement */
+      @keyframes cligne {
+        0%, 92%, 100% { transform: scaleY(1) }
+        95%           { transform: scaleY(0.1) }
+      }
+      .yeux { animation: cligne 3s infinite; transform-origin: 1003px 214px; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#cadre)">
+  <!-- 1. Fond -->
+  <rect width="1200" height="320" rx="16" fill="url(#fond)"/>
+
+  <!-- 2. Sol + bande danger en bas -->
+  <rect x="0" y="282" width="1200" height="38" fill="url(#danger)" opacity="0.85"/>
+  <rect x="0" y="278" width="1200" height="4" fill="#000"/>
+
+  <!-- 3. Titre -->
+  <!-- PROP HUNT : peint au pochoir. Couche floue dessous = la peinture qui bave autour du pochoir -->
+  <g class="titre" font-size="82" letter-spacing="6">
+    <text x="60" y="118" fill="#e7e5e4" opacity="0.25" filter="url(#bombe)">PROP HUNT</text>
+    <g mask="url(#use)" filter="url(#rugueux)">
+      <text x="60" y="118" fill="#e7e5e4">PROP HUNT</text>
+    </g>
+  </g>
+
+  <!-- RUSH : tampon rouge penché. rotate(angle, cx, cy) tourne autour du centre du tampon -->
+  <g transform="rotate(-5 215 180)" mask="url(#use)" filter="url(#rugueux)">
+    <rect x="70" y="132" width="290" height="96" rx="10" fill="none" stroke="#dc2626" stroke-width="6"/>
+    <rect x="80" y="142" width="270" height="76" rx="6"  fill="none" stroke="#dc2626" stroke-width="2"/>
+    <text x="215" y="212" text-anchor="middle" class="titre" font-size="78" letter-spacing="14" fill="#dc2626">RUSH</text>
+  </g>
+
+  <!-- 4. Sous-titre -->
+  <text x="62" y="266" class="mono" font-size="16" fill="#a8a29e">// gamemode Garry's Mod · Lua · publié sur le Steam Workshop</text>
+
+  <!-- 5. Les props sur le sol (y = 278 - hauteur) -->
+  <!-- Baril -->
+  <g transform="translate(720,168)">
+    <rect width="70" height="110" rx="8" fill="url(#metal)" stroke="#450a0a" stroke-width="3"/>
+    <rect y="22" width="70" height="6" fill="#450a0a"/>
+    <rect y="82" width="70" height="6" fill="#450a0a"/>
+  </g>
+
+  <!-- Pile de caisses -->
+  <use href="#caisse" x="820" y="188"/>
+  <use href="#caisse" x="868" y="98"/>
+
+  <!-- La caisse suspecte (un joueur déguisé) -->
+  <use href="#caisse" x="958" y="188"/>
+  <g class="yeux">
+    <ellipse cx="988"  cy="214" rx="8" ry="10" fill="#fff"/>
+    <ellipse cx="1018" cy="214" rx="8" ry="10" fill="#fff"/>
+    <circle  cx="991"  cy="216" r="4" fill="#000"/>
+    <circle  cx="1021" cy="216" r="4" fill="#000"/>
+  </g>
+
+  <!-- Chaise -->
+  <g fill="#57534e" stroke="#292524" stroke-width="3">
+    <rect x="1080" y="150" width="10" height="128"/>
+    <rect x="1080" y="215" width="60" height="10"/>
+    <rect x="1130" y="225" width="10" height="53"/>
+    <rect x="1080" y="225" width="10" height="53"/>
+  </g>
+
+  <!-- 6. Viseur du hunter (animé) -->
+  <g class="viseur">
+    <g transform="translate(1010,150)" stroke="#ef4444" stroke-width="3" fill="none">
+      <circle r="34"/>
+      <circle r="4" fill="#ef4444"/>
+      <line x1="-48" y1="0" x2="-14" y2="0"/>
+      <line x1="14"  y1="0" x2="48"  y2="0"/>
+      <line x1="0" y1="-48" x2="0" y2="-14"/>
+      <line x1="0" y1="14"  x2="0" y2="48"/>
+    </g>
+  </g>
+
+  <!-- 7. Étiquettes des features, en haut à droite -->
+  <g class="mono">
+    <rect x="720" y="34" width="150" height="28" rx="14" fill="#292018" stroke="#f97316"/>
+    <text x="795" y="53" text-anchor="middle" class="tag">stare detection</text>
+
+    <rect x="880" y="34" width="120" height="28" rx="14" fill="#292018" stroke="#f97316"/>
+    <text x="940" y="53" text-anchor="middle" class="tag">decoy props</text>
+
+    <rect x="1010" y="34" width="150" height="28" rx="14" fill="#292018" stroke="#f97316"/>
+    <text x="1085" y="53" text-anchor="middle" class="tag">hunter rotation</text>
+  </g>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0ZGU5MmU2Yi0wODVjLTQ1NTYtOTY5YS1kNzZlOTY5NjFhYjQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDUdzmwer0csyRtCdY1+pMUAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowOGIyODgxMi1hZTE5LTRjMWMtOGYzNi1kYjdlYmY1ZTJjZTlscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoomtDPkUfdrTwVx3CYco4BgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggEq2XqsCMfv5gUws7lWwVKu5Z5kEQl0Ez72jh4zxq9L2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaE52f+D//hu+3GG1xnF6jO0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYII8YmQkW1wXD1HfVB8ZpVXpJPOojoin6EyjmHmyzUsmFZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR9sZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjRkZTkyZTZiLTA4NWMtNDU1Ni05NjlhLWQ3NmU5Njk2MWFiNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmU1YzM2YWMwLWNlYmUtNDQ2My04ZjI5LTYxNzY4Yjg4ZmRhMnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCASrZeqwIx+/mBTCzuVbBUq7lnmQRCXQTPvaOHjPGr0vaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggFnOgQs6TcUHQvXR+OEnUFo9LRN+JLM6o1oUeGwVVdWmiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggs7up58fHM1G0XIWPxfKKdNsllzGKDRYRrt+jj1rVinh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQPgAU2A+18y6/NAYDTjq56pHzpVLonHGApiVTRdtL18G5cuaOWoJOFtCopZIan5j8ZoMvZX6H8HvTPufQ5SAhG8=</c2pa:manifest></metadata></svg>
