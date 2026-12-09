@@ -22,8 +22,6 @@
 
 ## Pourquoi RUSH
 
-Garry's Mod a beau prendre de l'âge, son Prop Hunt reste indémodable : peu de modes égalent le plaisir de se cacher en chaise pendant que ses potes retournent toute la map pour vous trouver.
-
 **Prop Hunt RUSH** est un fork de *Prop Hunters – Ultimate Edition* de DataNext. Il redonne un coup de frais à ce classique avec de nouvelles mécaniques pour les deux équipes, une interface moderne et une base solide, entièrement reconstruite : chaque ligne de code a été relue et nettoyée.
 
 <br>
